@@ -1,5 +1,5 @@
 {
- "fetched_at": "2026-11-29T07:27:03.296Z",
+ "fetched_at": "2026-11-29T20:31:00.932Z",
  "user": {
   "login": "SahajIVVIX-1",
   "public_repos": 21,
@@ -14,7 +14,7 @@
  "languages": {
   "Python": 12345686,
   "JavaScript": 1812332,
-  "HTML": 2067992,
+  "HTML": 2067977,
   "CSS": 304258,
   "Shell": 9263,
   "TypeScript": 366224,
@@ -35,7 +35,7 @@
    "topics": [],
    "fork": false,
    "created_at": "2024-01-24T19:11:08Z",
-   "pushed_at": "2026-11-29T05:59:22Z"
+   "pushed_at": "2026-11-29T20:00:22Z"
   },
   {
    "name": "sahajivvix-1.github.io",
@@ -51,7 +51,7 @@
    ],
    "fork": false,
    "created_at": "2026-04-25T07:43:48Z",
-   "pushed_at": "2026-11-28T20:03:13Z"
+   "pushed_at": "2026-11-29T07:27:56Z"
   },
   {
    "name": "blogs",
@@ -259,6 +259,55 @@
   {
    "type": "PushEvent",
    "repo": "sahajivvix-1.github.io",
+   "at": "2026-11-27T15:55:42Z",
+   "head": "898593ff2d38e3589e338fc3a8de217cb7a51ff9",
+   "commits": 1
+  },
+  {
+   "type": "PushEvent",
+   "repo": "sahajivvix-1.github.io",
+   "at": "2026-11-27T02:37:13Z",
+   "head": "9d5e8feb28fd51ef194b999c71e5093aea0862d7",
+   "commits": 1
+  },
+  {
+   "type": "PushEvent",
+   "repo": "blogs",
+   "at": "2026-11-27T01:48:50Z",
+   "head": "eba6d1371f4d4df32438d6af1d069e8f936010d7",
+   "commits": 1
+  },
+  {
+   "type": "PushEvent",
+   "repo": "sahajivvix-1.github.io",
+   "at": "2026-11-27T01:44:33Z",
+   "head": "734ef95880c341f49bd5484f2c074c68c5e094f3",
+   "commits": 1
+  },
+  {
+   "type": "PushEvent",
+   "repo": "sahajivvix-1.github.io",
+   "at": "2026-11-26T23:46:27Z",
+   "head": "7be4b8f6058bea0cb002015196a6d419621490c9",
+   "commits": 1
+  },
+  {
+   "type": "PushEvent",
+   "repo": "blogs",
+   "at": "2026-11-27T04:13:32Z",
+   "head": "acdb6fcedf8e9759548c5d3303c558704eff3cfa",
+   "commits": 3
+  },
+  {
+   "type": "PushEvent",
+   "repo": "blogs",
+   "at": "2026-11-26T22:53:57Z",
+   "head": "a7aba4f0097f0f25e4a88c995d3c6148373c3951",
+   "commits": 1
+  },
+  {
+   "type": "PushEvent",
+   "repo": "sahajivvix-1.github.io",
    "at": "2026-11-27T02:05:27Z",
    "head": "fd1cef174ef4a44458dfdbb637114271ef39f0a7",
    "commits": 1
@@ -408,48 +457,6 @@
    "repo": "sahajivvix-1.github.io",
    "at": "2026-11-26T14:01:13Z",
    "head": "b0fe1d0f3e8b7dd5be50a699ef24b913490975d9",
-   "commits": 1
-  },
-  {
-   "type": "PushEvent",
-   "repo": "sahajivvix-1.github.io",
-   "at": "2026-11-26T20:24:32Z",
-   "head": "20b7731b62434a97aea362e98b30f0785bfddc8f",
-   "commits": 1
-  },
-  {
-   "type": "PushEvent",
-   "repo": "sahajivvix-1.github.io",
-   "at": "2026-11-27T15:55:31Z",
-   "head": "7a08c9cdbb44e6d0a7cd5a26f9fea883d89335c1",
-   "commits": 1
-  },
-  {
-   "type": "PushEvent",
-   "repo": "Smaran-Studio",
-   "at": "2026-11-26T16:01:35Z",
-   "head": "fc094852e43982092f9e05b2d8b9af7a6d15e5c3",
-   "commits": 1
-  },
-  {
-   "type": "PushEvent",
-   "repo": "sahajivvix-1.github.io",
-   "at": "2026-11-26T10:48:36Z",
-   "head": "c03be476a93ec4be474a33a1d1fefe9de677c756",
-   "commits": 1
-  },
-  {
-   "type": "PushEvent",
-   "repo": "blogs",
-   "at": "2026-11-26T17:18:39Z",
-   "head": "1ca0f6d3d4a1e7db9cf12c5c0ff900474bc8e80c",
-   "commits": 1
-  },
-  {
-   "type": "PushEvent",
-   "repo": "sahajivvix-1.github.io",
-   "at": "2026-11-27T20:24:45Z",
-   "head": "c3d4dab5a13cfa76d7a2efa5f2f1f9c46714ed09",
    "commits": 1
   }
  ],
