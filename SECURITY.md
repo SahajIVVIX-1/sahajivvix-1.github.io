@@ -5,9 +5,8 @@ It is public so the site can be hosted and inspected. **It is not offered for re
 
 ## Use of this repository
 
-- The design, text, photographs, images, certificates, data and brand (everything under `content/`, `data/` and
-  `assets/` other than the code and third-party files named in [LICENSE](LICENSE)) are © Sahaj Saliya,
-  **all rights reserved**. You may not copy, mirror, host, republish, modify or build on them, in whole or in part,
+- Everything in it (code, design, text, photographs, images, certificates, data and brand), apart from the
+  third-party files named in [LICENSE](LICENSE), is © Sahaj Saliya, **all rights reserved**. You may not copy, mirror, host, republish, modify or build on them, in whole or in part,
   without written permission.
 - Do **not** deploy this repository, or any copy or fork of it, as a website of your own, and do not present any part
   of it as your own work or as belonging to anyone other than Sahaj Saliya.
