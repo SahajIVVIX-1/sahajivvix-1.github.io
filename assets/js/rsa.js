@@ -195,7 +195,7 @@ export function initRsa({ reducedMotion = false } = {}) {
       rows(pane, r.work.slice(0, 3).map((w) => ({ href: w.u || '#work', name: w.label, s: w.p })));
       setStatus(`${r.other ? `looks most like ${r.other} · ` : ''}embedded on this device in ${r.ms} ms`);
       say('rsa:result', { tab: 'sees', top: r.work[0]?.label, real: true });
-    } catch (err) { console.warn('rsa sees:', err); setStatus('the image model could not load; please try again'); } finally { busy(false); }
+    } catch (err) { if (err?.name === 'Declined') setStatus('not downloaded · add the image again to download the vision model (89 MB)'); else { console.warn('rsa sees:', err); setStatus('the image model could not load; please try again'); } } finally { busy(false); }
   }
   fileIn.addEventListener('change', () => { see(fileIn.files[0]); fileIn.value = ''; });
   drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('is-over'); });

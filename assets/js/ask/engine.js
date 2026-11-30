@@ -2,7 +2,7 @@
 //   1. BM25 over the Q&A bank and knowledge chunks (instant, no model needed)
 //   2. MiniLM query embeddings via Transformers.js once loaded (semantic match, int8 index)
 // Answers are only ever taken from the bank or the chunks, never invented.
-import { loadTF } from '../tf.js'; // Transformers.js and MiniLM from this site (assets/vendor, assets/models)
+import { loadTF, mayDownload, saved, constrained } from '../tf.js'; // Transformers.js and MiniLM from this site (assets/vendor, assets/models)
 const STOP = new Set('a an the and or of to in on at by for with from is are was were be been it its this that he his him she her they their you your i me my do does did what which who whom how when where why can could would should will about tell me please sahaj saliya s'.split(' '));
 const tok = (s) => (s.toLowerCase().match(/[a-z0-9+#]+/g) || []).filter((w) => !STOP.has(w));
 
@@ -21,11 +21,21 @@ export async function createEngine() {
   const kbBM = bm25(chunks.map((x) => x.toks));
 
   let extractor = null, loading = null;
-  const loadEmbedder = (onProgress) => (loading ||= (async () => {
-    const { pipeline } = await loadTF();
-    extractor = await pipeline('feature-extraction', kb.model, { dtype: 'q8', progress_callback: onProgress });
-    return true;
-  })().catch(() => false));
+  // auto: loading on its own (the chat panel), so on a slow or data-saving connection it is skipped unless the model is
+  // already on this device; otherwise (a visitor asked for it) mayDownload() asks first where the download would cost.
+  const loadEmbedder = async (onProgress, { auto = false } = {}) => {
+    if (extractor) return true;
+    if (!loading) {
+      const ok = auto ? !(constrained() && !(await saved('minilm'))) : await mayDownload('minilm');
+      if (!ok) return false;
+      loading ||= (async () => {
+        const { pipeline } = await loadTF();
+        extractor = await pipeline('feature-extraction', kb.model, { dtype: 'q8', progress_callback: onProgress });
+        return true;
+      })().catch(() => { loading = null; return false; });
+    }
+    return loading;
+  };
 
   async function embedQuery(q) {
     if (!extractor) return null;

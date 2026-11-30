@@ -11,7 +11,7 @@ import { ROOT } from './lib.mjs';
 const USER = 'SahajIVVIX-1';
 const SITE_REPO = 'sahajivvix-1.github.io';
 // the top-level paths this site publishes (the same list scripts/deploy-pages.sh copies)
-const PUBLISHED = ['404.html', 'assets', 'blogs', 'blog', 'resume', 'favicon.ico', 'index.html', 'robots.txt', 'site.webmanifest', 'sitemap.xml', 'data'];
+const PUBLISHED = ['404.html', 'assets', 'blogs', 'blog', 'resume', 'favicon.ico', 'index.html', 'robots.txt', 'site.webmanifest', 'sitemap.xml', 'data', '.well-known', 'sw.js', 'work'];
 const tracked = execSync(`git ls-tree --name-only HEAD -- ${PUBLISHED.join(' ')}`, { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
 // GitHub Pages matches the repo segment without regard to case
 const reserved = new Map([...tracked, 'CNAME', '.nojekyll'].map((p) => [p.toLowerCase(), p]));

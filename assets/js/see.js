@@ -2,7 +2,7 @@
 // embeddings of the visual descriptions of his projects and skills (data/clip.json, computed at build time).
 // Loaded only when a visitor picks, drops or pastes an image. The image is never uploaded: Transformers.js runs the
 // model here (served by this site, assets/models/), and the only downloads are its weights and data/clip.json.
-import { loadTF } from './tf.js'; // Transformers.js and CLIP from this site (assets/vendor, assets/models)
+import { loadTF, mayDownload, Declined } from './tf.js'; // Transformers.js and CLIP from this site (assets/vendor, assets/models)
 const DTYPE = 'q8';
 const SIZE = '≈88 MB';
 // CLIP's own logit scale: turns cosine similarities into a distribution over the candidates.
@@ -11,6 +11,8 @@ const SCALE = 100;
 let ready = null;
 function load(status) {
   return (ready ||= (async () => {
+    // on a phone or a slow link, ask before 89 MB (not asked when the model is already on this device)
+    if (!(await mayDownload('clip'))) throw new Declined();
     status(`loading CLIP vision model (${SIZE}, once)…`);
     const [tf, clip] = await Promise.all([loadTF(), fetch('/data/clip.json').then((r) => r.json())]);
     const progress = (p) => { if (p.status === 'progress' && p.progress != null && /onnx/.test(p.file || '')) status(`loading CLIP vision model… ${Math.round(p.progress)}%`); };
@@ -23,6 +25,8 @@ function load(status) {
     return { tf, proc, model, items };
   })().catch((e) => { ready = null; throw e; }));
 }
+
+export { Declined };
 
 // Returns the closest projects and skills ({ i, label, kind, u, sim, p }) and, when an everyday class ("a photo
 // of food") beats all of his work, its name in `other`.

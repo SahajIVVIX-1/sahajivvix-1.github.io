@@ -78,27 +78,3 @@ export async function planRules(q, eng) {
   }
   return { steps: [] };
 }
-
-// The local LLM plans with the tool list and the retrieval ranking in its prompt. Anything that is not a valid
-// call is dropped; an empty or broken plan falls back to the rules.
-export async function planLLM(q, eng, llm, check, docs) {
-  const all = await eng.rankProjects(expand(q));
-  // Same "best" rule as the rules planner: the recommended project goes first in the list the model sees.
-  const pick = pickBest(q.toLowerCase(), all);
-  const ranked = pick ? [pick, ...all.filter((p) => p !== pick)] : all;
-  const system = `You operate Sahaj Saliya's portfolio web page with tools. Reply with JSON only, no prose: {"steps":[{"name":"<tool>","args":{...}}]}. At most 4 steps. If the request needs no action on the page, reply {"steps":[]}.
-Tools:
-${docs.join('\n')}
-Sections: ${Object.keys(SECTIONS).join(', ')}. A project card is "#p-<id>".
-Projects ranked by retrieval for this request (pick the first unless the visitor names another): ${ranked.map((p) => `${p.id} (${p.name}, ${p.score.toFixed(2)})`).join('; ')}.
-To show a project: scroll_to "#p-<id>", then highlight "#p-<id>", then open_project <id>.`;
-  let raw = '';
-  try { raw = await llm.complete([{ role: 'system', content: system }, { role: 'user', content: q }], { max_tokens: 160 }); } catch { return null; }
-  let plan;
-  try { plan = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)); } catch { return null; }
-  const steps = (Array.isArray(plan?.steps) ? plan.steps : []).slice(0, 4).map(check).filter(Boolean);
-  if (!steps.length) return null;
-  const focus = steps.find((x) => x.name === 'open_project')?.args.id || null;
-  if (focus) steps.unshift({ name: 'search_projects', args: { query: q }, ranked: all });
-  return { steps, focus, ranked: all, best: focus === pick?.id && BEST.test(q), by: 'llm' };
-}

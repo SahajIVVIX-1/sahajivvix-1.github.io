@@ -3,6 +3,7 @@ import { initTheme } from './theme.js';
 import { initHero } from './hero.js';
 import { initRail } from './rail.js';
 import { initHScroll } from './hscroll.js';
+import { initHeat } from './heat.js';
 import { initLoss } from './loss.js';
 import { initPersona } from './persona.js';
 import { initThink } from './think.js';
@@ -38,12 +39,19 @@ addEventListener('hashchange', fullLayout);
 
 checkOrigin();
 initTheme();
+// Offline and instant repeat visits (/sw.js, written by scripts/build.mjs). Registered a few seconds after the page has
+// loaded, so saving the site's files never competes with the first visit. ?nosw skips it (for testing).
+if ('serviceWorker' in navigator && isSecureContext && !/[?&]nosw/.test(location.search)) {
+  const reg = () => setTimeout(() => navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch((e) => console.warn('sw:', e)), 4000);
+  if (document.readyState === 'complete') reg(); else addEventListener('load', reg, { once: true });
+}
 // Persona first: it reorders and renumbers the layers that the rail and hero then read.
 initPersona();
 initRail();
-// The projects and products tracks scroll sideways while the page scrolls down (hscroll.js); it also redirects every
-// jump to a card, so it has to be in place before anything can link to one.
+// The projects and products carousels (hscroll.js); it also redirects every jump to a card, so it has to be in place
+// before anything can link to one.
 try { initHScroll(); } catch (e) { console.error('hscroll', e); }
+try { initHeat(); } catch (e) { console.error('heat', e); }
 if (covered()) await pause();
 initHero();
 initThink();
@@ -209,6 +217,12 @@ function initLazy() {
       ? document.addEventListener('boot:done', () => setTimeout(fn, 1200), { once: true })
       : fn());
     idle(() => afterBoot(() => import('./attention.js').then((m) => m.initAttention({ lowPower }))));
+  }
+
+  // The guided tour (tour.js): offered once to a first-time visitor; ?tour (from the palette on another page) starts it.
+  if (document.querySelector('[data-rsa]')) {
+    if (/[?&]tour/.test(location.search)) idle(() => import('./tour.js').then((m) => m.startTour()));
+    else idle(() => import('./tour.js').then((m) => m.offerTour()));
   }
 
   // Hero console, reads · sees · acts (rsa.js): its recorded runs are already in the HTML; the module adds the replay

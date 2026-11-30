@@ -70,7 +70,7 @@ export function initAsk() {
   const idle = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 2500 }) : setTimeout(f, 800));
   const enginePromise = new Promise((r) => setTimeout(r, 380)).then(createEngine).then((eng) => {
     status.textContent = `retrieval ready · ${eng.qaCount} answers · ${eng.chunks.length} passages`;
-    idle(() => eng.loadEmbedder().then((ok) => { if (ok) status.textContent = `semantic search on · MiniLM-L6 · ${eng.chunks.length} passages`; }));
+    idle(() => eng.loadEmbedder(undefined, { auto: true }).then((ok) => { status.textContent = ok ? `semantic search on · MiniLM-L6 · ${eng.chunks.length} passages` : `keyword search · ${eng.chunks.length} passages · the meaning model (23 MB) is skipped on a slow or data-saving connection`; }));
     return eng;
   }).catch(() => { status.textContent = 'could not load the index, try again later'; return null; });
 

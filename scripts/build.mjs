@@ -1,10 +1,11 @@
 // Renders the static site (index, 404, resume, the blog redirects, sitemap) from content/ and data/.
 // Usage: node scripts/build.mjs [--embed]   (--embed also recomputes the ML data first)
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, existsSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execSync } from 'node:child_process';
 import { readJSON, readText, write, esc, fmtMonth, fmtRange, slug, path, projectUrl, projectCodeLabel, loadPortfolio } from './lib.mjs';
 import { renderResume, RESUME_PDF } from './resume.mjs';
+import { marked } from 'marked';
 
 if (process.argv.includes('--embed')) {
   const { embedAll } = await import('./embed.mjs');
@@ -235,7 +236,7 @@ function rsaRows(rows) {
 function rsaPanel() {
   const r = DEMO.reads[0], s = DEMO.sees[0], a = DEMO.acts[0];
   const names = Object.fromEntries(projects.map((p) => [p.id, p.name]));
-  return `<aside class="rsa" data-rsa aria-label="Try it: the AI reads, sees and acts, in your browser">
+  return `<section class="rsa" data-rsa aria-label="Try it: the AI reads, sees and acts, in your browser">
       <p class="rsa-head mono"><span class="rsa-dot" aria-hidden="true"></span><span>try it · runs in your browser</span><span class="rsa-mode" data-rsa-mode>recorded run</span></p>
       <div class="rsa-tabs mono" role="tablist" aria-label="Reads, sees, acts">
         <button type="button" role="tab" id="rsa-t-reads" aria-controls="rsa-reads" aria-selected="true" data-rsa-tab="reads">reads</button><button type="button" role="tab" id="rsa-t-sees" aria-controls="rsa-sees" aria-selected="false" tabindex="-1" data-rsa-tab="sees">sees</button><button type="button" role="tab" id="rsa-t-acts" aria-controls="rsa-acts" aria-selected="false" tabindex="-1" data-rsa-tab="acts">acts</button>
@@ -257,7 +258,7 @@ function rsaPanel() {
       </div>
       <p class="rsa-foot mono" role="status"><span data-rsa-status>recorded run · nothing downloads until you try</span></p>
       <script type="application/json" data-rsa-demo>${JSON.stringify({ ...DEMO, names, _note: undefined }).replace(/</g, '\\u003c')}</script>
-    </aside>`;
+    </section>`;
 }
 
 function heroSection() {
@@ -297,6 +298,7 @@ function heroSection() {
     <ul class="focus-chips mono" aria-label="Focus areas">
       ${profile.focus.map((f, i) => `<li><span class="tid">${String(1000 + i * 137).padStart(5, '0')}</span>${esc(f)}</li>`).join('')}
     </ul>
+    ${nowStrip()}
     <a class="hero-badge" href="#recognition" data-badge aria-label="Guinness World Records participant, 2022. See details">
       <span class="hb-logo"><span class="hb-disc"><img class="hb-img" src="/assets/achievements/guinness/guinness-world-records-logo.svg" width="92" height="92" alt="" decoding="async"><i class="gwr-star" aria-hidden="true"></i></span><canvas class="hb-cv" aria-hidden="true"></canvas></span>
       <span class="hb-text"><span class="hb-name">Guinness World Records</span><span class="hb-sub mono">participant · 2022</span></span>
@@ -397,11 +399,11 @@ function mapSection() {
           </div>
           <ul class="map-legend mono" aria-label="Clusters"></ul>
         </div>
-        <aside class="map-results" aria-label="Search results">
+        <div class="map-results" role="region" aria-label="Search results">
           <h3 class="mr-head mono" data-map-mode>Top matches</h3>
           <ol class="mr-list" data-map-results aria-live="polite"></ol>
           <p class="mr-note mono">Ctrl/⌘ + scroll or pinch to zoom · drag to pan · double-click to reset · Esc clears</p>
-        </aside>
+        </div>
       </div>
     </div>
   </div>
@@ -416,16 +418,10 @@ function heatmapSVG(id) {
   const h = heatmaps[id];
   if (!h) return `<div class="heat heat-empty" aria-hidden="true"></div>`;
   const n = h.tokens.length;
-  const cell = 10, pad = 0;
-  let rects = '';
-  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
-    const w = h.matrix[i][j];
-    if (w < 0.02) continue;
-    rects += `<rect x="${j * cell + pad}" y="${i * cell + pad}" width="${cell - 1}" height="${cell - 1}" fill-opacity="${Math.min(1, w * 1.6).toFixed(2)}"/>`;
-  }
-  const size = n * cell;
+  // the cells are drawn in the browser from data/heatmaps.json (assets/js/heat.js): inline they were half the page
+  const size = n * 10;
   return `<figure class="heat" title="Self-attention over this project's README, computed when the site builds">
-    <svg viewBox="0 0 ${size} ${size}" preserveAspectRatio="none" role="img" aria-label="Self-attention heatmap over ${n} key tokens from the ${esc(id)} README"><g class="heat-cells">${rects}</g></svg>
+    <svg viewBox="0 0 ${size} ${size}" preserveAspectRatio="none" role="img" aria-label="Self-attention heatmap over ${n} key tokens from the ${esc(id)} README" data-heat="${esc(id)}"><g class="heat-cells"></g></svg>
     <figcaption class="mono"><span>attn(README)</span> ${h.tokens.slice(0, 8).map(esc).join(' · ')}</figcaption>
   </figure>`;
 }
@@ -463,20 +459,20 @@ function projectCard(p, i, sec) {
     ${p.limits ? `<div class="cb-row cb-limits"><dt class="mono">Limits</dt><dd>${esc(p.limits)}</dd></div>` : ''}
   </dl>
   <footer class="card-foot">
-    <span class="card-links">${links.map((l, k) => `<a class="card-repo${k ? '' : ' is-primary'}" href="${l.url}" rel="noopener">${esc(l.label)} <span aria-hidden="true">↗</span></a>`).join('')}</span>
+    <span class="card-links"><a class="card-repo is-primary" href="/work/${p.id}/">Case study <span aria-hidden="true">→</span></a>${links.map((l) => `<a class="card-repo" href="${l.url}" rel="noopener">${esc(l.label)} <span aria-hidden="true">↗</span></a>`).join('')}</span>
     ${gh ? `<span class="card-gh mono">${gh.language ? esc(gh.language) + ' · ' : ''}★ ${gh.stars} · updated ${gh.pushed_at.slice(0, 10)}</span>` : ''}
   </footer>
 </article>`;
 }
 
-// A horizontal-scroll track. Without JavaScript (and on phones and with reduced motion) it is a swipeable row; on wide
-// screens assets/js/hscroll.js pins it and turns the page's vertical scroll into sideways movement until the last
-// card, then lets the page go on (see .hs in main.css).
+// A carousel of cards. Without JavaScript it is a swipeable row; assets/js/hscroll.js centres one card with the
+// neighbours peeking in blurred at the sides, adds previous / pause / next and moves on every 5 seconds (see .hs in
+// main.css).
 function hsTrack(sec) {
   const n = sec.list.length;
   return `<div class="hs" data-hs aria-label="${esc(sec.label)}">
     <div class="hs-pin">
-      <p class="hs-bar mono"><span class="hs-count"><b data-hs-n>01</b> / ${String(n).padStart(2, '0')}</span><span class="hs-tabs" data-hs-tabs></span><span class="hs-rule"><i data-hs-fill></i></span><span class="hs-hint"></span></p>
+      <p class="hs-bar mono"><span class="hs-count"><b data-hs-n>01</b> / ${String(n).padStart(2, '0')}</span><span class="hs-tabs" data-hs-tabs></span><span class="hs-rule"><i data-hs-fill></i></span></p>
       <div class="hs-track" data-hs-track>
         ${sec.list.map((p, i) => projectCard(p, i, sec)).join('\n')}
       </div>
@@ -484,15 +480,15 @@ function hsTrack(sec) {
   </div>`;
 }
 
-const PROJECT_SEC = { key: 'projects', list: projects, first: 4, unit: 'Head', card: 'Model card', label: 'Projects, scroll sideways' };
-const PRODUCT_SEC = { key: 'products', list: products, first: LAYER.products, unit: 'Block', card: 'Product card', label: 'Products, scroll sideways' };
+const PROJECT_SEC = { key: 'projects', list: projects, first: 4, unit: 'Head', card: 'Model card', label: 'Projects carousel' };
+const PRODUCT_SEC = { key: 'products', list: products, first: LAYER.products, unit: 'Block', card: 'Product card', label: 'Products carousel' };
 
 function workSection() {
   return `<section class="work" id="work" aria-labelledby="work-h">
   <header class="layer-head work-head">
     <p class="layer-tag mono" data-lt-range="Attention heads">Layers 04–${L2(3 + NP)} · Attention heads</p>
     <h2 id="work-h" class="layer-title">${numWord(NP)[0].toUpperCase() + numWord(NP).slice(1)} heads, <em>${numWord(NP)} things</em> they learned.</h2>
-    <p class="layer-sub">Every project is documented like a model card: problem, approach, evaluation and limits. The header heatmap is real self-attention over that project's README, computed when the site builds. Scroll to move sideways through them.</p>
+    <p class="layer-sub">Every project is documented like a model card: problem, approach, evaluation and limits. The header heatmap is real self-attention over that project's README, computed when the site builds. They turn on their own every few seconds; hover to hold one, use the arrows, or open its case study for the full write-up.</p>
   </header>
   ${hsTrack(PROJECT_SEC)}
 </section>`;
@@ -598,13 +594,31 @@ function experienceSection() {
       <header><p class="mono role-when">${fmtRange(r.start, r.end)} · ${esc(r.kind)}</p><h3 class="role-title">${esc(r.role)}</h3><p class="role-org">${esc(r.org)} <span class="muted">· ${esc(r.place)}</span></p></header>
       <ul>${r.points.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
     </article>`).join('\n    ')}
-    <aside class="community" id="community">
+    <div class="community" id="community">
       <h3 class="mono sg-name">Community</h3>
       <ul>${profile.community.map((c) => `<li id="c-${slug(c.role)}"><span class="c-role">${esc(c.role)}</span><span class="muted"> · ${esc(c.org)}</span><span class="mono c-when">${c.end === null ? `${fmtMonth(c.start).split(' ')[1]} – now` : fmtRange(c.start, c.end)}</span></li>`).join('')}</ul>
-    </aside>
+    </div>
   </div>
   ${trainingLog()}
 </section>`;
+}
+
+// "Now building": one line under the hero from the hourly GitHub data. Contributions in the last 7 days (GitHub's
+// own calendar), the repo pushed most often this week and the time of the last push (kept ticking by footer.js).
+function nowStrip() {
+  const cal = github.calendar || [];
+  const pushes = (github.events || []).filter((e) => e.type === 'PushEvent');
+  if (!github.fetched_at || !cal.length || !pushes.length) return '';
+  const week = cal.slice(-7).reduce((a, [, n]) => a + n, 0);
+  const since = Date.parse(github.fetched_at) - 7 * 864e5;
+  const count = new Map();
+  for (const e of pushes) if (Date.parse(e.at) >= since) count.set(e.repo, (count.get(e.repo) || 0) + (e.commits || 1));
+  const top = [...count.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || pushes[0].repo;
+  const proj = portfolioAll.find((p) => p.repo === top);
+  const label = top === 'sahajivvix-1.github.io' ? 'this site' : proj ? proj.name : top;
+  const href = proj ? `/work/${proj.id}/` : `https://github.com/SahajIVVIX-1/${top}`;
+  const last = pushes[0];
+  return `<p class="now-strip mono"><span class="now-dot" aria-hidden="true"></span><span class="now-k">now building</span> <a href="${href}"${proj ? '' : ' rel="noopener"'}>${esc(label)}</a><span class="now-sep" aria-hidden="true">·</span><span><b>${week}</b> contribution${week === 1 ? '' : 's'} in 7 days</span><span class="now-sep" aria-hidden="true">·</span><span>last push <time datetime="${last.at}" data-live-ago>${last.at.slice(0, 10)}</time></span></p>`;
 }
 
 // The live training log: his real public GitHub activity, refreshed by the hourly Action, drawn like a training
@@ -863,6 +877,92 @@ ${shellScripts()}
 `;
 }
 
+// ---------- case studies: /work/<id>/ ----------
+// One page per project and product: the facts from content/ (problem, approach, results, limits, stack, team) and
+// the project's own README (data/readmes/, refreshed hourly), rendered here. README images are left out (they live on
+// GitHub, and this site loads nothing from other hosts); links into the repo point to GitHub.
+const CS_TAGS = new Set(['p', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'a', 'strong', 'b', 'em', 'i', 'code', 'pre', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'blockquote', 'hr', 'br', 'sup', 'sub', 'del', 'kbd', 'details', 'summary']);
+function readmeHtml(p) {
+  const file = path(`data/readmes/${p.repo}.md`);
+  if (!p.repo || !existsSync(file)) return '';
+  const base = `https://github.com/SahajIVVIX-1/${p.repo}`;
+  const md = readFileSync(file, 'utf8')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '') // markdown images
+    .replace(/<(img|picture|source|video|iframe|svg)\b[\s\S]*?(\/>|>)/gi, '')
+    .replace(/^#\s.*\n/, ''); // its own title: the page has one
+  let html = marked.parse(md, { gfm: true, async: false });
+  // keep a small set of tags; attributes only where needed (link targets, table alignment)
+  html = html.replace(/<\/?([a-zA-Z0-9]+)\b([^>]*)>/g, (m, tag, attrs) => {
+    const t = tag.toLowerCase();
+    const closing = m.startsWith('</');
+    if (t === 'h1') return closing ? '</h2>' : '<h2>';
+    if (!CS_TAGS.has(t)) return '';
+    if (closing) return `</${t}>`;
+    if (t === 'a') {
+      let href = (attrs.match(/href="([^"]*)"/) || [])[1] || '';
+      if (!href || /^\s*javascript:/i.test(href)) return '<a>';
+      if (href.startsWith('#')) href = `${base}${href}`;
+      else if (!/^[a-z]+:/i.test(href)) href = `${base}/blob/HEAD/${href.replace(/^\.?\//, '')}`;
+      return `<a href="${href}" rel="noopener">`;
+    }
+    const align = (attrs.match(/align="(left|right|center)"/) || [])[1];
+    return align && (t === 'th' || t === 'td') ? `<${t} style="text-align:${align}">` : `<${t}>`;
+  });
+  // empty paragraphs left where images were; each table in a scrolling box so it never widens the page
+  let nt = 0;
+  return html.replace(/<p>\s*(<br>\s*)*<\/p>/g, '').replace(/<pre>/g, '<pre tabindex="0">').replace(/<table>/g, () => `<div class="cs-table" tabindex="0" role="region" aria-label="Table ${++nt} (scrolls sideways on small screens)"><table>`).replace(/<\/table>/g, '</table></div>');
+}
+
+function renderCaseStudy(p, i) {
+  const url = `/work/${p.id}/`;
+  const gh = p.link ? null : github.repos.find((r) => r.name === p.repo);
+  const links = p.links || [{ label: projectCodeLabel(p), url: projectUrl(p) }];
+  const prev = portfolioAll[(i - 1 + portfolioAll.length) % portfolioAll.length];
+  const next = portfolioAll[(i + 1) % portfolioAll.length];
+  const readme = readmeHtml(p);
+  const desc = `${p.name}: ${p.task}. ${String(p.problem).split(/(?<=\.)\s/)[0]}`.slice(0, 300);
+  const ld = { '@context': 'https://schema.org', '@type': p.product ? 'SoftwareApplication' : 'CreativeWork', name: p.name, description: desc, url: `${SITE}${url}`, author: { '@type': 'Person', name: profile.name, url: SITE }, ...(p.product ? { applicationCategory: p.kind } : { about: p.kind }), ...(gh ? { codeRepository: gh.url } : {}) };
+  return `${head({ title: `${p.name} · case study · Sahaj Saliya`, description: desc, url, type: 'article', extra: `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` })}
+<body class="page cs-page">
+${bootHtml()}
+${header()}
+<main id="main" class="page-main">
+  <article class="layer cs" data-layer="0" data-layer-name="Case study · ${esc(p.name)}" aria-labelledby="cs-h">
+    <nav class="cs-crumbs mono" aria-label="Breadcrumb"><a href="/#${p.product ? 'products' : 'work'}">${p.product ? 'Products' : 'Projects'}</a> <span aria-hidden="true">/</span> <span aria-current="page">${esc(p.name)}</span></nav>
+    <header class="cs-head">
+      <p class="layer-tag mono">Case study · ${esc(p.kind)} · ${esc(p.year)}</p>
+      <h1 id="cs-h" class="cs-title">${esc(p.name)}</h1>
+      <p class="cs-task">${esc(p.task)}</p>
+      <div class="cs-metric"><span class="metric-val">${esc(p.metric.value)}</span><span class="metric-label mono">${esc(p.metric.label)}</span></div>
+      <p class="cs-links">${links.map((l, k) => `<a class="btn${k ? ' btn-ghost' : ' shimmer'}" href="${l.url}" rel="noopener">${esc(l.label)} <span aria-hidden="true">↗</span></a>`).join(' ')} <a class="btn btn-ghost" href="/#p-${p.id}">Back to the card</a></p>
+    </header>
+    <div class="cs-grid">
+      <section class="cs-block"><h2 class="cs-h mono">Problem</h2><p>${esc(p.problem)}</p></section>
+      <section class="cs-block"><h2 class="cs-h mono">Approach</h2><p>${esc(p.approach)}</p></section>
+      ${p.features?.length ? `<section class="cs-block cs-wide"><h2 class="cs-h mono">What it does</h2><ul class="feat">${p.features.map((f) => `<li>${esc(f)}</li>`).join('')}</ul></section>` : ''}
+      <section class="cs-block cs-wide"><h2 class="cs-h mono">${p.product ? 'Specs' : 'Results'}</h2><ul class="specs cs-specs">${p.metrics.map(([k, v]) => `<li><span class="sp-k">${esc(k)}</span><span class="sp-v">${esc(v)}</span></li>`).join('')}</ul></section>
+      ${p.limits ? `<section class="cs-block cs-wide cs-limits"><h2 class="cs-h mono">Limits, stated plainly</h2><p>${esc(p.limits)}</p></section>` : ''}
+      <section class="cs-block"><h2 class="cs-h mono">Stack</h2><ul class="stack">${p.stack.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>
+      <section class="cs-block"><h2 class="cs-h mono">Team</h2><p>${esc(p.team)}</p>${gh ? `<p class="muted mono cs-gh">${gh.language ? esc(gh.language) + ' · ' : ''}★ ${gh.stars} · updated ${gh.pushed_at.slice(0, 10)}</p>` : ''}</section>
+    </div>
+    ${readme ? `<section class="cs-readme" aria-labelledby="cs-rm">
+      <h2 id="cs-rm" class="cs-h mono">The full write-up <span class="muted">· from the project's README on GitHub, refreshed hourly · figures are on <a href="https://github.com/SahajIVVIX-1/${esc(p.repo)}#readme" rel="noopener">GitHub</a></span></h2>
+      <div class="cs-md">${readme}</div>
+    </section>` : ''}
+    <nav class="cs-pager" aria-label="More case studies">
+      <a href="/work/${prev.id}/"><span class="mono muted">← previous</span><b>${esc(prev.name)}</b></a>
+      <a href="/work/${next.id}/"><span class="mono muted">next →</span><b>${esc(next.name)}</b></a>
+    </nav>
+  </article>
+</main>
+${footer()}
+${shellScripts()}
+</body>
+</html>
+`;
+}
+
 function render404() {
   return simplePage({
     title: '404 · Token not in vocabulary · Sahaj Saliya',
@@ -898,7 +998,7 @@ function blogRedirect() {
 }
 
 function sitemap() {
-  const urls = ['/', '/resume/'];
+  const urls = ['/', '/resume/', ...portfolioAll.map((p) => `/work/${p.id}/`)];
   const today = new Date().toISOString().slice(0, 10);
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -920,6 +1020,8 @@ const outputs = {
   'blog/index.html': blogRedirect(),
   'data/fit.json': fitData(),
   'data/site.json': { blog: `${BLOG}/` },
+  'sw.js': serviceWorker(),
+  ...Object.fromEntries(portfolioAll.map((p, i) => [`work/${p.id}/index.html`, renderCaseStudy(p, i)])),
 };
 
 let changed = 0;
@@ -988,6 +1090,23 @@ function manifest() {
   const prev = readJSON('data/build.json', {});
   const same = prev.sha === BUILD_SHA && JSON.stringify(prev.files) === JSON.stringify(files);
   return { sha: BUILD_SHA, repo: REPO, built_at: same ? prev.built_at : new Date().toISOString(), files };
+}
+
+// The service worker (scripts/sw-template.js): the build's asset version, a version for the AI files (their names and
+// sizes) and the files saved at install: the pages, the stylesheet, every script and the fonts the pages use.
+function serviceWorker() {
+  const list = (dir, re) => { const out = []; const walk = (d) => readdirSync(path(d), { withFileTypes: true }).forEach((e) => { const rel = `${d}/${e.name}`; if (e.isDirectory()) walk(rel); else if (re.test(e.name)) out.push(rel); }); if (existsSync(path(dir))) walk(dir); return out.sort(); };
+  const mh = createHash('sha1');
+  for (const f of [...list('assets/models', /./), ...list('assets/vendor', /./)]) mh.update(`${f}:${statSync(path(f)).size}
+`);
+  const precache = ['/', '/resume/', `/assets/css/main.css?v=${ASSET_VERSION}`,
+    ...list('assets/js', /\.js$/).map((f) => `/${f}`),
+    '/assets/fonts/pagio/pagio.woff', '/assets/fonts/botera/botera-regular-stencil.otf',
+    '/assets/fonts/anthropic-serif/AnthropicSerif-Display-BoldItalic-Static.otf',
+    ...list('assets/fonts', /^instrument-serif-.*\.woff2$/).map((f) => `/${f}`)];
+  return readFileSync(path('scripts/sw-template.js'), 'utf8')
+    .replace('__ASSET_VERSION__', ASSET_VERSION).replace('__MODEL_VERSION__', mh.digest('hex').slice(0, 8))
+    .replace('__PRECACHE__', JSON.stringify(precache, null, 2));
 }
 
 // Production ships readable sources and no source maps; refuse to build if one ever appears.
