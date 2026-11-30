@@ -531,7 +531,7 @@ export async function initMap(root, { lowPower = false, reducedMotion = false } 
     try { file = new File([await file.arrayBuffer()], file.name, { type: file.type || 'image/*' }); } catch { status('the image could not be read'); return; }
     const { embedImage } = await import('./see.js');
     let res;
-    try { res = await embedImage(file, status); } catch (e) { console.warn('see:', e); status(`the vision model could not run here (${e?.message || e})`); return; }
+    try { res = await embedImage(file, status); } catch (e) { if (e?.name === 'Declined') { status('not downloaded · add the image again to download the vision model (89 MB)'); return; } console.warn('see:', e); status(`the vision model could not run here (${e?.message || e})`); return; }
     if (my !== seeing) return;
     clearQuery();
     const img = new Image();

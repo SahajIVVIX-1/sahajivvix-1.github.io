@@ -148,7 +148,7 @@ export function initNeuron({ lowPower = false, force = false } = {}) {
     return { x: r.left + a.ox + scrollX, y: r.top + a.oy + scrollY, vy: r.top + a.oy };
   };
   const visible = (p) => p.vy > headerBottom() + 4 && p.vy - H < innerHeight - 2;
-  const stale = (a) => !a.el.isConnected || !!a.el.closest('.hs--on .card:not(.is-active)') || a.el.getClientRects().length === 0;
+  const stale = (a) => !a.el.isConnected || !!a.el.closest('.hs--js .card:not(.is-active)') || a.el.getClientRects().length === 0;
   const bounce = (h = 6) => sq.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${-h}px)` }, { transform: 'translateY(0)' }], { duration: 320, easing: 'cubic-bezier(.3,.7,.4,1)' });
   const squash = () => sq.animate([{ transform: 'scale(1.18,.8)' }, { transform: 'scale(1,1)' }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' });
 
@@ -177,7 +177,7 @@ export function initNeuron({ lowPower = false, force = false } = {}) {
     const top = headerBottom() + 34, bot = innerHeight - 28, right = document.documentElement.clientWidth - 10 - hw - railPad();
     const out = [];
     for (const e of seen) {
-      if (e.closest('.hs--on .card:not(.is-active)') || e.closest('[data-gen]:not(.is-done)') || e.querySelector('.gt:not(.gt-on)')) continue;
+      if (e.closest('.hs--js .card:not(.is-active)') || e.closest('[data-gen]:not(.is-done)') || e.querySelector('.gt:not(.gt-on)')) continue;
       const r = e.getBoundingClientRect();
       if (r.bottom < top || r.top > bot || r.right < 40 || r.left > right) continue;
       const L = lineBoxes(e);
@@ -546,7 +546,7 @@ export function initNeuron({ lowPower = false, force = false } = {}) {
     const at0 = document.elementFromPoint(innerWidth / 2, innerHeight * 0.45);
     const sec = at0?.closest('section[id]');
     const footer = at0?.closest('footer');
-    const active = document.querySelector('.hs--on .hs-track > .card.is-active');
+    const active = document.querySelector('.hs--js .hs-track > .card.is-active');
     let card = at0?.closest('article.card[id]') || null;
     if (!card && active) { const r = active.getBoundingClientRect(); if (r.top < innerHeight * 0.6 && r.bottom > innerHeight * 0.3) card = active; }
     if (card && card.getBoundingClientRect().bottom < headerBottom()) card = null;
@@ -789,7 +789,7 @@ export function initNeuron({ lowPower = false, force = false } = {}) {
   setTimeout(spawn, 500); // the observer reports the lines near the screen first
 
   window.__neuron = {
-    alive: true, nap, play: (k) => trick(k), act: () => perform(true), react, count: () => api.count, ids: () => ACTS.map((a) => a.id),
+    alive: true, nap, say: (t) => say(t, { force: true }), play: (k) => trick(k), act: () => perform(true), react, count: () => api.count, ids: () => ACTS.map((a) => a.id),
     run: (id, force) => { const a = ACTS.find((x) => x.id === id); if (!a || performing || (mode !== 'stand' && mode !== 'float')) return false; try { if (!force && a.when && !a.when(ctx())) return 'skip'; } catch { return 'skip'; } performing = true; Promise.resolve().then(() => a.run(api, ctx())).catch((e) => console.warn('neuron act', id, e)).finally(() => { performing = false; if (mode === 'stand') restPose(); schedule(); }); return true; },
     state: () => ({ mode, pose, performing, x: Math.round(pos.x), y: Math.round(pos.y) }),
   };

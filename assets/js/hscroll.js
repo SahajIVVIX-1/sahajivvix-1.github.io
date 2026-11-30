@@ -1,18 +1,30 @@
-// Sideways scrolling for the projects and products tracks ([data-hs]).
+// Carousels for the projects and products tracks ([data-hs]).
 //
-// Wide screens (the same query main.css uses for .hs--on): the track is pinned under the header and the page's
-// vertical scroll moves it sideways, one card per stretch of scroll with a short pause on each card, until the last
-// card; then the pin lets go and the page scrolls on. Everywhere else (phones, reduced motion, no JavaScript) the
-// track is a plain swipeable row and this module only keeps the counter and the rail in step with it.
+// One card sits in the middle; the cards before and after it peek in at the sides, blurred and dimmed, so it is clear
+// there is more. Every 5 seconds it moves on to the next card (after the last, back to the first), smoothly.
+// It waits while the pointer is over it, while something in it has focus, for a while after the visitor uses it
+// (swipe, arrows, tabs, keys), while it is off screen or the tab is hidden, and always with reduced motion or in plain
+// view. The pause button stops it for good (WCAG 2.2.2).
 //
-// Anything that jumps to a card (links, the rail, the palette, chat tools, the embedding map, #hash in the address,
-// Tab focus) is turned into the right vertical scroll position, because the cards are moved with a transform and the
-// browser's own "scroll into view" cannot know where along the scroll a sideways card is shown.
+// Wide screens (.hs--on, the same query as main.css): cards keep their fixed-height two-column layout and the track is
+// moved with a transform. Everywhere else (phones, reduced motion, no JavaScript) the track is a native swipeable row
+// with scroll-snap; this module scrolls it and keeps the counter, tabs and the blur in step.
+//
+// Anything that jumps to a card (links, the rail, the palette, chat tools, the embedding map, #hash, Tab focus) goes
+// through reveal(): the page scrolls to the carousel and the carousel turns to that card.
 const WIDE = '(min-width: 1100px) and (min-height: 680px) and (prefers-reduced-motion: no-preference)';
-const TOP = 76; // keep in step with .hs--on .hs-pin { top } in main.css
-const HOLD = 0.05; // share of each step during which the card stays put at either end
+const EVERY = 5000;      // ms a card stays before the next one comes in
+const RESUME = 9000;     // ms of quiet after the visitor used the carousel before it moves on its own again
+const SLIDE = 900;       // ms of one step on wide screens (a loop back to the first card takes a little longer)
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const smooth = (t) => t * t * t * (t * (t * 6 - 15) + 10); // smootherstep: slow start, slow finish
+const reducedMQ = matchMedia('(prefers-reduced-motion: reduce)');
+const ICON = {
+  prev: '<svg class="ico" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg>',
+  next: '<svg class="ico" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>',
+  pause: '<svg class="ico" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="4" y="3.5" width="2.6" height="9" rx="1"/><rect x="9.4" y="3.5" width="2.6" height="9" rx="1"/></svg>',
+  play: '<svg class="ico" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M5 3.3v9.4a.6.6 0 0 0 .9.5l7.3-4.7a.6.6 0 0 0 0-1L5.9 2.8a.6.6 0 0 0-.9.5Z"/></svg>',
+};
 
 const byTrack = new WeakMap();
 
@@ -20,12 +32,21 @@ function setup(hs) {
   const pin = hs.querySelector('.hs-pin');
   const track = hs.querySelector('[data-hs-track]');
   if (!pin || !track) return null;
+  const bar = hs.querySelector('.hs-bar');
   const nEl = hs.querySelector('[data-hs-n]');
-  const nameEl = hs.querySelector('[data-hs-name]');
   const tabsEl = hs.querySelector('[data-hs-tabs]');
   const fill = hs.querySelector('[data-hs-fill]');
   const cards = () => [...track.children].filter((c) => c.classList.contains('card'));
-  const st = { hs, track, on: false, step: 800, offsets: [0], index: -1, inBand: false, pos: 0 };
+  hs.classList.add('hs--js');
+  const st = { hs, track, on: false, index: 0, pos: 0, offsets: [0], shift: 0, visible: false, near: false };
+
+  // ---- controls: previous, next, pause/play ----
+  const ctr = document.createElement('span');
+  ctr.className = 'hs-ctl';
+  ctr.innerHTML = `<button type="button" class="hs-btn" data-hs-prev aria-label="Previous card">${ICON.prev}</button><button type="button" class="hs-btn" data-hs-play aria-label="Pause the carousel" aria-pressed="false">${ICON.pause}</button><button type="button" class="hs-btn" data-hs-next aria-label="Next card">${ICON.next}</button>`;
+  bar?.append(ctr);
+  const playBtn = ctr.querySelector('[data-hs-play]');
+  track.setAttribute('aria-roledescription', 'carousel');
 
   // One small tab per card: jump straight to it. The current one is marked, and so is its card.
   let tabs = [];
@@ -36,41 +57,40 @@ function setup(hs) {
       b.type = 'button'; b.className = 'hs-tab';
       b.textContent = c.querySelector('.card-title')?.textContent || String(i + 1);
       b.title = b.textContent;
-      b.addEventListener('click', () => { if (st.on) st.reveal(c, { behavior: 'smooth' }); else c.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' }); });
+      b.addEventListener('click', () => go(cards().indexOf(c), { user: true }));
       return b;
     }));
     tabs = [...tabsEl.children];
   };
-  let lastMark = -1, lastName = '';
+  let lastMark = -1;
   const mark = (i) => {
     const cs = cards();
     if (tabs.length !== cs.length) { buildTabs(); lastMark = -1; }
     if (i === lastMark) return;
     lastMark = i;
     tabs.forEach((t, k) => { t.classList.toggle('is-on', k === i); if (k === i) t.setAttribute('aria-current', 'true'); else t.removeAttribute('aria-current'); });
-    cs.forEach((c, k) => c.classList.toggle('is-active', k === i));
+    // the cards at the sides are seen (blurred) but not used: inert keeps Tab and screen readers on the current one;
+    // the tabs, arrows and keys switch cards
+    cs.forEach((c, k) => { c.classList.toggle('is-active', k === i); c.inert = k !== i; });
     const on = tabs[i];
     if (on && tabsEl.scrollWidth > tabsEl.clientWidth) tabsEl.scrollTo({ left: on.offsetLeft - tabsEl.clientWidth / 2 + on.offsetWidth / 2, behavior: 'auto' });
+    if (st.visible) document.dispatchEvent(new CustomEvent('hs:active', { detail: { card: cs[i], index: i, track } }));
   };
-
   const label = (i, frac) => {
     const cs = cards();
-    mark(clamp(i, 0, cs.length - 1));
-    const card = cs[clamp(i, 0, cs.length - 1)];
-    const num = String(clamp(i, 0, cs.length - 1) + 1).padStart(2, '0');
+    const k = clamp(i, 0, cs.length - 1);
+    mark(k);
+    const num = String(k + 1).padStart(2, '0');
     if (nEl && nEl.textContent !== num) nEl.textContent = num;
-    const name = card?.querySelector('.card-title')?.textContent || '';
-    if (nameEl && name !== lastName) { nameEl.textContent = name; lastName = name; }
     if (fill) fill.style.transform = `scaleX(${clamp(frac, 0, 1).toFixed(3)})`;
   };
 
-  // Cards have a fixed height (the pinned area), so text is scaled (--fs) per card: as large as it can be (up to 1.4)
-  // while nothing is cut off, so a short card is filled rather than left with empty space, and a long one on a short
-  // screen shrinks (never below .76).
+  // Cards on wide screens have a fixed height, so text is scaled (--fs) per card: as large as it can be while nothing
+  // is cut off, so a short card is filled rather than left with empty space, and a long one shrinks (never below .76).
   const fitCard = (c) => {
     const body = c.querySelector('.card-body'), side = c.querySelector('.card-side');
+    if (!body || !side) return;
     const fits = () => body.scrollHeight <= body.clientHeight + 1 && side.scrollHeight <= side.clientHeight + 1;
-    // the ceiling follows the screen: on a wide monitor the text is allowed to get bigger, like everything else
     let lo = 0.76, hi = Math.min(1.9, Math.max(1.4, innerWidth / 1100)), best = lo;
     c.style.setProperty('--fs', String(hi));
     if (fits()) best = hi;
@@ -82,12 +102,12 @@ function setup(hs) {
       }
     }
     c.style.setProperty('--fs', (Math.floor(best * 100) / 100).toFixed(2));
+    // still too long at the smallest size: the column scrolls, so the keyboard must be able to reach it
+    for (const el of [body, side]) { if (el.scrollHeight > el.clientHeight + 1) el.tabIndex = 0; else el.removeAttribute('tabindex'); }
   };
-  // Each try forces a layout (up to 8 per card, ~35 ms a card on a laptop), so fitting every card at start-up stalled
-  // the loading animation for half a second. Cards are fitted only once the track is near the screen, one card per
-  // idle moment, and a card about to be shown by a jump is fitted at once (st.reveal).
+  // Each try forces a layout, so cards are fitted only once the track is near the screen, one per idle moment; a card
+  // about to be shown is fitted at once.
   const dirty = new Set();
-  st.near = false;
   let fitJob = 0;
   const idle = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 250 }) : (f) => setTimeout(f, 30);
   const pump = () => {
@@ -103,195 +123,246 @@ function setup(hs) {
     for (const c of list) dirty.add(c);
     if (!fitJob && st.on && st.near && dirty.size) fitJob = idle(pump);
   };
-  const fitNow = (c) => { if (dirty.delete(c)) fitCard(c); };
-  if (window.IntersectionObserver) {
-    new IntersectionObserver((es) => {
-      const was = st.near;
-      st.near = es[es.length - 1].isIntersecting;
-      fitLater([]);
-      if (st.near && !was && !st.on) update();
-    }, { rootMargin: '150% 0px' }).observe(hs);
-  } else st.near = true;
+  const fitNow = (c) => { if (c && dirty.delete(c)) fitCard(c); };
 
-  // Scroll distance of one card: about a screen, so a card is read before the next one slides in.
+  // ---- wide screens: the track moved with a transform, the current card in the middle ----
   const measure = () => {
     const cs = cards();
+    if (!st.on || !cs.length) return;
     fitLater(cs);
-    st.step = clamp(Math.round(innerHeight * 0.95), 600, 1000);
-    st.offsets = cs.map((c) => c.offsetLeft - (cs[0]?.offsetLeft || 0));
-    hs.style.height = `${pin.offsetHeight + Math.max(0, cs.length - 1) * st.step}px`;
+    st.offsets = cs.map((c) => c.offsetLeft - cs[0].offsetLeft);
+    st.shift = (track.clientWidth - cs[0].offsetWidth) / 2;
   };
-
-  const announce = (i, rect, force) => {
-    const cs = cards();
-    const inBand = rect.top < innerHeight * 0.55 && rect.bottom > innerHeight * 0.45;
-    if (inBand && (i !== st.index || !st.inBand || force) && cs[i]) {
-      document.dispatchEvent(new CustomEvent('hs:active', { detail: { card: cs[i], index: i, track } }));
-    }
-    st.index = i; st.inBand = inBand;
-  };
-
-  const update = () => {
+  const render = (pos) => {
     const cs = cards();
     if (!cs.length) return;
-    if (st.on) {
-      const rect = hs.getBoundingClientRect();
-      const f = clamp((TOP - rect.top) / st.step, 0, cs.length - 1);
-      const i = Math.min(Math.floor(f), cs.length - 2 >= 0 ? cs.length - 2 : 0);
-      const t = f - i;
-      const e = cs.length > 1 ? smooth(clamp((t - HOLD) / (1 - 2 * HOLD), 0, 1)) : 0;
-      const a = st.offsets[i] || 0, b = st.offsets[i + 1] ?? a;
-      track.style.transform = `translate3d(${-(a + (b - a) * e).toFixed(2)}px,0,0)`;
-      st.pos = i + e;
-      for (let k = 0; k < cs.length; k++) {
-        const c = cs[k], off = st.pos - k, d = Math.min(1, Math.abs(off));
-        if (!c._parts) c._parts = { side: c.querySelector('.card-side'), body: c.querySelector('.card-body'), foot: c.querySelector('.card-foot') };
-        c.style.opacity = (1 - d * 0.62).toFixed(3);
-        c.style.transform = `scale(${(1 - d * 0.045).toFixed(4)})`;
-        const o = Math.max(-1, Math.min(1, off));
-        if (c._parts.side) c._parts.side.style.transform = `translate3d(${(-o * 46).toFixed(1)}px,0,0)`;
-        if (c._parts.body) c._parts.body.style.transform = `translate3d(${(-o * 110).toFixed(1)}px,0,0)`;
-        if (c._parts.foot) c._parts.foot.style.transform = `translate3d(${(-o * 70).toFixed(1)}px,0,0)`;
-      }
-      const idx = Math.round(st.pos);
-      label(idx, cs.length > 1 ? st.pos / (cs.length - 1) : 1);
-      announce(idx, rect);
-    } else {
-      // far from the screen the section is skipped by content-visibility; measuring it here would force its whole
-      // layout (~0.2 s on a phone, under the loading animation). The observer calls update() once it comes near.
-      if (!st.near) return;
-      const w = (cs[1] ? cs[1].offsetLeft - cs[0].offsetLeft : cs[0].offsetWidth) || 1;
-      const max = track.scrollWidth - track.clientWidth;
-      const idx = clamp(Math.round(track.scrollLeft / w), 0, cs.length - 1);
-      label(idx, max > 0 ? track.scrollLeft / max : 1);
-      // the row is only as tall as the card in view, so shorter cards do not leave empty space under them
-      const h = Math.ceil(cs[idx].offsetHeight + 18);
-      if (h > 60 && Math.abs((parseFloat(track.style.height) || 0) - h) > 1) track.style.height = `${h}px`;
-      announce(idx, hs.getBoundingClientRect());
+    st.pos = pos;
+    const i = clamp(Math.floor(pos), 0, cs.length - 1), t = pos - i;
+    const a = st.offsets[i] || 0, b = st.offsets[i + 1] ?? a;
+    track.style.transform = `translate3d(${(st.shift - (a + (b - a) * t)).toFixed(2)}px,0,0)`;
+    for (let k = 0; k < cs.length; k++) {
+      const c = cs[k], d = Math.min(1, Math.abs(pos - k));
+      c.style.opacity = (1 - d * 0.5).toFixed(3);
+      c.style.transform = `scale(${(1 - d * 0.06).toFixed(4)})`;
+      c.style.filter = d > 0.02 ? `blur(${(d * 3.5).toFixed(2)}px) saturate(${(1 - d * 0.35).toFixed(2)})` : '';
     }
+    const idx = Math.round(pos);
+    label(idx, cs.length > 1 ? pos / (cs.length - 1) : 1);
   };
-
-  // ---- stepping: one flick moves one card, forwards or back; the track settles on a card when scrolling stops ----
-  const absTop = () => hs.getBoundingClientRect().top + scrollY - TOP; // scrollY at which the pin starts
-  const yFor = (i) => Math.round(absTop() + i * st.step);
-  const pos = () => (TOP - hs.getBoundingClientRect().top) / st.step; // card position, fractional
-  st.animating = false; st.cooldown = 0; st.lastWheel = 0; st.used = false; st.raf = 0;
-  const animateTo = (y, ms) => {
-    const y0 = scrollY, d = y - y0;
-    cancelAnimationFrame(st.raf);
-    if (!d) { st.animating = false; return; }
+  let raf = 0;
+  const animate = (to, ms) => {
+    cancelAnimationFrame(raf);
+    const from = st.pos, d = to - from;
+    if (!d) return render(to);
     const t0 = performance.now();
-    st.animating = true;
     const tick = (now) => {
       const t = Math.min(1, (now - t0) / ms);
-      scrollTo({ top: Math.round(y0 + d * t), behavior: 'instant' }); // even pace: the slide supplies the easing
-      if (t < 1) st.raf = requestAnimationFrame(tick);
-      else { st.animating = false; st.cooldown = performance.now() + 160; }
+      render(from + d * smooth(t));
+      if (t < 1) raf = requestAnimationFrame(tick);
     };
-    st.raf = requestAnimationFrame(tick);
-  };
-  // true when the event was used for a step (or absorbed), false when the page should scroll as usual
-  st.wheel = (e) => {
-    const n = cards().length;
-    if (n < 2) return false;
-    const f = pos();
-    const dir = e.deltaY > 0 ? 1 : -1;
-    if (f < -0.02 || f > n - 1 + 0.02) return false;       // not pinned: the page scrolls
-    if (dir > 0 && f >= n - 1 - 0.02) return false;         // on the last card, scrolling down: let the page go on
-    if (dir < 0 && f <= 0.02) return false;                 // on the first card, scrolling up: let the page go back
-    e.preventDefault();
-    const now = performance.now();
-    if (now - st.lastWheel >= 120) st.used = false;         // a new flick, not the tail of the last one
-    st.lastWheel = now;
-    if (st.animating || now < st.cooldown || st.used || Math.abs(e.deltaY) < 2) return true;
-    st.used = true;
-    const target = clamp(dir > 0 ? Math.floor(f + 0.001) + 1 : Math.ceil(f - 0.001) - 1, 0, n - 1);
-    animateTo(yFor(target), 1050);
-    return true;
-  };
-  // after a drag of the scroll bar, a key press or a stray scroll: settle on the nearest card
-  let settleT = 0;
-  st.settle = () => {
-    clearTimeout(settleT);
-    if (!st.on) return;
-    settleT = setTimeout(() => {
-      if (st.animating) return;
-      const n = cards().length, f = pos();
-      if (f < 0 || f > n - 1) return;
-      const k = Math.round(f);
-      if (Math.abs(f - k) > 0.03) animateTo(yFor(k), 560);
-    }, 170);
+    raf = requestAnimationFrame(tick);
   };
 
-  // Brings a card to the middle of its stretch of scroll (or, in the plain row, scrolls the row to it).
-  st.reveal = (card, opts) => {
+  // ---- phones and reduced motion: a native row; the card nearest the middle is the current one ----
+  const rowIndex = () => {
     const cs = cards();
-    const i = cs.indexOf(card);
+    const mid = track.scrollLeft + track.clientWidth / 2;
+    let best = 0, bd = Infinity;
+    cs.forEach((c, k) => { const dd = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid); if (dd < bd) { bd = dd; best = k; } });
+    return best;
+  };
+  const rowLeft = (c) => c.offsetLeft - (track.clientWidth - c.offsetWidth) / 2;
+  const rowUpdate = () => {
+    if (st.on || !st.near) return;
+    const cs = cards();
+    if (!cs.length) return;
+    const idx = rowIndex();
+    st.index = idx;
+    const max = track.scrollWidth - track.clientWidth;
+    label(idx, max > 0 ? track.scrollLeft / max : 1);
+    // the row is only as tall as the card in view, so shorter cards do not leave empty space under them
+    const h = Math.ceil(cs[idx].offsetHeight + 18);
+    if (h > 60 && Math.abs((parseFloat(track.style.height) || 0) - h) > 1) track.style.height = `${h}px`;
+  };
+
+  // ---- moving: one function for both layouts ----
+  let quietUntil = 0, paused = false, hover = false, focusIn = false, timer = 0, due = 0;
+  const reduced = () => reducedMQ.matches || document.documentElement.classList.contains('plain');
+  function go(i, { user = false, instant = false } = {}) {
+    const cs = cards();
+    if (!cs.length) return;
+    const n = cs.length;
+    const wrapped = i >= n ? 0 : i < 0 ? n - 1 : i;
+    const looped = Math.abs(wrapped - st.index) > 1;
+    st.index = wrapped;
+    if (user) quietUntil = performance.now() + RESUME;
+    if (st.on) {
+      fitNow(cs[wrapped]);
+      if (instant || reduced()) { cancelAnimationFrame(raf); render(wrapped); } else animate(wrapped, looped ? SLIDE * 1.5 : SLIDE);
+    } else {
+      track.scrollTo({ left: rowLeft(cs[wrapped]), behavior: instant || reduced() ? 'auto' : 'smooth' });
+    }
+    schedule();
+  }
+  st.go = go;
+
+  // ---- autoplay ----
+  const canRun = () => !paused && !hover && !focusIn && st.visible && !document.hidden && !reduced() && cards().length > 1;
+  function schedule() {
+    clearTimeout(timer);
+    if (!canRun()) { hs.classList.remove('hs--playing'); return; }
+    const now = performance.now();
+    due = Math.max(now + EVERY, quietUntil);
+    hs.classList.add('hs--playing');
+    hs.style.setProperty('--hs-every', `${Math.round(due - now)}ms`);
+    // restart the little progress line under the counter
+    hs.classList.remove('hs--tick'); void hs.offsetWidth; hs.classList.add('hs--tick');
+    timer = setTimeout(() => { if (canRun()) go(st.index + 1); else schedule(); }, due - now);
+  }
+  st.schedule = schedule;
+  const setPaused = (v) => {
+    paused = v;
+    playBtn.innerHTML = v ? ICON.play : ICON.pause;
+    playBtn.setAttribute('aria-label', v ? 'Play the carousel' : 'Pause the carousel');
+    playBtn.setAttribute('aria-pressed', String(v));
+    hs.classList.toggle('hs--paused', v);
+    schedule();
+  };
+  playBtn.addEventListener('click', () => setPaused(!paused));
+  ctr.querySelector('[data-hs-prev]').addEventListener('click', () => go(st.index - 1, { user: true }));
+  ctr.querySelector('[data-hs-next]').addEventListener('click', () => go(st.index + 1, { user: true }));
+  hs.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { hover = true; schedule(); } });
+  hs.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { hover = false; schedule(); } });
+  // keyboard focus waits (someone reading with Tab); a mouse click on a button does not
+  hs.addEventListener('focusin', (e) => { let kb = true; try { kb = e.target.matches(':focus-visible'); } catch { /* old browser */ } if (kb) { focusIn = true; schedule(); } });
+  hs.addEventListener('focusout', (e) => { if (!hs.contains(e.relatedTarget)) { focusIn = false; schedule(); } });
+  // a touch, a drag or a sideways wheel on the row counts as using it
+  const used = () => { quietUntil = performance.now() + RESUME; schedule(); };
+  track.addEventListener('pointerdown', used, { passive: true });
+  track.addEventListener('touchstart', used, { passive: true });
+  hs.addEventListener('keydown', (e) => {
+    if (e.target.closest('input, textarea')) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(st.index + 1, { user: true }); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); go(st.index - 1, { user: true }); }
+  });
+
+  // wide screens: a sideways trackpad swipe or a drag steps one card; a click on a blurred side card brings it in
+  let wheelLock = 0;
+  track.addEventListener('wheel', (e) => {
+    if (!st.on || Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 6) return;
+    e.preventDefault();
+    const now = performance.now();
+    if (now < wheelLock) return;
+    wheelLock = now + 650;
+    go(st.index + (e.deltaX > 0 ? 1 : -1), { user: true });
+  }, { passive: false });
+  let down = null;
+  track.addEventListener('pointerdown', (e) => { if (st.on && e.pointerType !== 'mouse') down = { x: e.clientX, y: e.clientY }; });
+  track.addEventListener('pointerup', (e) => {
+    if (!down) return;
+    const dx = e.clientX - down.x, dy = e.clientY - down.y;
+    down = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) go(st.index + (dx < 0 ? 1 : -1), { user: true });
+  });
+  hs.addEventListener('click', (e) => {
+    // side cards are inert, so their clicks land on whatever is behind them: find the card under the pointer
+    const card = e.target.closest('.card') || cards().find((c) => { const r = c.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; });
+    if (!card || card.classList.contains('is-active')) return;
+    e.preventDefault(); e.stopPropagation();
+    go(cards().indexOf(card), { user: true });
+  }, true);
+
+  // phones: follow the visitor's own swipes
+  let rowT = 0;
+  track.addEventListener('scroll', () => {
+    if (st.on) { track.scrollLeft = 0; return; }
+    rowUpdate();
+    clearTimeout(rowT);
+    rowT = setTimeout(() => schedule(), 200);
+  }, { passive: true });
+
+  // Tab into a card that is off to the side: bring it to the middle instead of leaving focus on something unseen.
+  track.addEventListener('focusin', (e) => {
+    const card = e.target.closest('.card');
+    const i = cards().indexOf(card);
+    if (card && i !== st.index) go(i, { user: true, instant: !st.on });
+  });
+
+  // Brings the carousel into view and turns it to a card.
+  st.reveal = (card, opts) => {
+    const i = cards().indexOf(card);
     if (i < 0) return false;
     document.documentElement.classList.add('cv-off'); // lay the whole page out first so the position is exact
-    const smoothly = opts && typeof opts === 'object' && opts.behavior === 'smooth' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (st.on) {
-      measure();
-      fitNow(card);
-      const top = Math.max(0, yFor(i));
-      if (smoothly) animateTo(top, 950); else scrollTo({ top, behavior: 'instant' });
-      return true;
-    }
-    return false;
+    const smoothly = opts && typeof opts === 'object' && opts.behavior === 'smooth' && !reduced();
+    st.near = true;
+    if (st.on) measure();
+    go(i, { user: true, instant: !smoothly });
+    const r = hs.getBoundingClientRect();
+    if (r.top < 60 || r.bottom > innerHeight) HTMLElement.prototype.__hsScroll.call(hs, { behavior: smoothly ? 'smooth' : 'auto', block: 'start' });
+    return true;
   };
 
   st.setOn = (on) => {
-    if (on === st.on) { if (on) { measure(); update(); } return; }
+    if (on === st.on) { if (on) { measure(); render(st.index); } return; }
     st.on = on;
     hs.classList.toggle('hs--on', on);
-    if (on) { track.scrollLeft = 0; track.style.height = ''; measure(); } else {
+    cancelAnimationFrame(raf);
+    if (on) {
+      track.scrollLeft = 0; track.style.height = '';
+      measure(); render(st.index);
+    } else {
       dirty.clear();
-      hs.style.height = ''; track.style.transform = '';
-      cards().forEach((c) => { c.style.removeProperty('--fs'); c.style.opacity = ''; c.style.transform = ''; for (const part of Object.values(c._parts || {})) if (part) part.style.transform = ''; });
+      track.style.transform = '';
+      cards().forEach((c) => { c.style.removeProperty('--fs'); c.style.opacity = ''; c.style.transform = ''; c.style.filter = ''; c.querySelectorAll('.card-body, .card-side').forEach((el) => el.removeAttribute('tabindex')); });
+      requestAnimationFrame(() => { const c = cards()[st.index]; if (c) track.scrollLeft = rowLeft(c); rowUpdate(); });
     }
-    update();
   };
+  st.refresh = () => { if (st.on) { measure(); render(st.index); } else rowUpdate(); };
+  st.fitLater = fitLater;
 
-  track.addEventListener('scroll', () => { if (!st.on) update(); }, { passive: true });
-  // Tab into a card that is off to the side: move the page to it instead of leaving focus on something unseen.
-  track.addEventListener('focusin', (e) => {
-    if (!st.on) return;
-    const card = e.target.closest('.card');
-    const cs = cards();
-    if (card && cs.indexOf(card) !== Math.round(st.pos)) st.reveal(card, 'auto');
-  });
-  st.update = update; st.measure = measure; st.fitLater = fitLater;
+  if (window.IntersectionObserver) {
+    // near: lay the cards out ahead of time; visible: at least a third of it on screen, so autoplay may run
+    new IntersectionObserver((es) => {
+      const was = st.near;
+      st.near = es[es.length - 1].isIntersecting;
+      if (st.near && !was) { st.refresh(); fitLater([]); }
+    }, { rootMargin: '150% 0px' }).observe(hs);
+    new IntersectionObserver((es) => {
+      // on screen enough: a third of it, or half the screen for a card taller than the screen (phones)
+      const e = es[es.length - 1];
+      st.visible = e.isIntersecting && e.intersectionRect.height >= Math.min(e.boundingClientRect.height * 0.35, innerHeight * 0.5);
+      const c = cards()[st.index];
+      if (st.visible && c) document.dispatchEvent(new CustomEvent('hs:active', { detail: { card: c, index: st.index, track } }));
+      schedule();
+    }, { threshold: [0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.5] }).observe(pin);
+  } else { st.near = true; st.visible = true; }
+  document.addEventListener('visibilitychange', schedule);
+  reducedMQ.addEventListener?.('change', schedule);
   // a card changes height when its text finishes loading or the screen turns: keep the row's height in step
-  if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (!st.on) update(); }); cards().forEach((c) => ro.observe(c)); }
+  if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (!st.on) rowUpdate(); }); cards().forEach((c) => ro.observe(c)); }
   byTrack.set(track, st);
   return st;
 }
 
 export function initHScroll() {
+  // the browser's own scrollIntoView, kept for reveal() (it is replaced below for cards)
+  if (!HTMLElement.prototype.__hsScroll) HTMLElement.prototype.__hsScroll = Element.prototype.scrollIntoView;
   const all = [...document.querySelectorAll('[data-hs]')].map(setup).filter(Boolean);
   if (!all.length) return;
   const mq = matchMedia(WIDE);
   const root = document.documentElement;
   const wanted = () => mq.matches && !root.classList.contains('plain');
-  const apply = () => all.forEach((s) => s.setOn(wanted()));
+  const apply = () => all.forEach((s) => { s.setOn(wanted()); s.schedule(); });
   apply();
   mq.addEventListener('change', apply);
+  new MutationObserver(apply).observe(root, { attributes: true, attributeFilter: ['class'] });
 
-  let raf = 0;
-  const tick = () => { raf = 0; all.forEach((s) => s.update()); };
-  const queue = () => { if (!raf) raf = requestAnimationFrame(tick); };
-  addEventListener('scroll', () => { queue(); all.forEach((s) => s.settle?.()); }, { passive: true });
-  // while a track is pinned, a wheel or trackpad flick steps one card (see st.wheel); the page scrolls at either end
-  addEventListener('wheel', (e) => {
-    if (e.ctrlKey || e.defaultPrevented || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
-    for (const s of all) if (s.on && s.wheel(e)) return;
-  }, { passive: false });
   let rt = 0;
-  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { all.forEach((s) => { if (s.on) s.measure(); s.update(); }); }, 120); });
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => all.forEach((s) => { if (s.on) s.fitLater([...s.track.children]); s.refresh(); }), 120); });
   // fonts and the order of the cards both change the offsets
-  document.fonts?.ready.then(() => all.forEach((s) => { if (s.on) s.measure(); s.update(); }));
-  document.addEventListener('hs:reorder', () => all.forEach((s) => { if (s.on) s.measure(); s.update(); }));
-  document.addEventListener('persona:change', () => all.forEach((s) => { if (s.on) s.measure(); s.update(); }));
+  document.fonts?.ready.then(() => all.forEach((s) => s.refresh()));
+  document.addEventListener('hs:reorder', () => all.forEach((s) => s.refresh()));
+  document.addEventListener('persona:change', () => all.forEach((s) => s.refresh()));
 
   // The text of a card is sampled in token by token (generate.js) and can wrap differently once it has settled.
   const refit = new Map();
@@ -303,12 +374,12 @@ export function initHScroll() {
     refit.set(card, setTimeout(() => st.fitLater([card]), 120));
   });
 
-  // Every jump to an element inside a sideways track goes through here (links, rail, palette, chat tools, map).
-  const orig = Element.prototype.scrollIntoView;
+  // Every jump to an element inside a carousel goes through here (links, rail, palette, chat tools, map).
+  const orig = HTMLElement.prototype.__hsScroll;
   Element.prototype.scrollIntoView = function (...args) {
-    const card = this.closest?.('[data-hs-track] > .card') || (this.matches?.('[data-hs-track] > .card') ? this : null);
+    const card = this.closest?.('[data-hs-track] > .card');
     const st = card && byTrack.get(card.parentElement);
-    if (st?.on && st.reveal(card, args[0])) return;
+    if (st && st.reveal(card, args[0])) return;
     return orig.apply(this, args);
   };
 
@@ -319,8 +390,7 @@ export function initHScroll() {
     try { el = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch { /* bad escape */ }
     const card = el?.closest?.('[data-hs-track] > .card');
     const st = card && byTrack.get(card.parentElement);
-    if (st?.on) requestAnimationFrame(() => st.reveal(card, 'auto'));
+    if (st) requestAnimationFrame(() => st.reveal(card, 'auto'));
   };
   addEventListener('hashchange', fromHash);
-  tick();
 }
