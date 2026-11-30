@@ -50,4 +50,27 @@ function confirmDownload(m) {
     if (d.showModal) d.showModal(); else { d.remove(); done(confirm(`Download ${m.name} (about ${m.mb} MB)?`)); }
   });
 }
+// A Transformers.js progress_callback that reports the weights download as "downloading X… 34 of 89 MB · ~40 s left"
+// (at most a few times a second). Only the .onnx weights are counted; the small config files are not.
+// `key` (MODEL_FILES) gives the expected size when the server does not send one.
+export function downloadProgress(key, status) {
+  const label = MODEL_FILES[key].name;
+  let t0 = 0, last = 0, done = false;
+  return (p) => {
+    if (done) return;
+    if (p.status === 'done' && /\.onnx$/.test(p.file || '')) { done = true; status(`starting ${label}…`); return; }
+    if (p.status !== 'progress' || !/\.onnx$/.test(p.file || '')) return;
+    const now = performance.now();
+    if (!t0) t0 = now;
+    if (now - last < 250) return;
+    last = now;
+    // without a Content-Length the library reports total = loaded so far: use the known size instead
+    const total = p.total > p.loaded ? p.total : Math.max(p.loaded, MODEL_FILES[key].mb * 1e6);
+    const mb = (b) => (b / 1e6).toFixed(b < 1e7 ? 1 : 0);
+    const rate = p.loaded / Math.max(1, now - t0); // bytes per ms
+    const left = rate > 0 && now - t0 > 1500 && total > p.loaded ? (total - p.loaded) / rate / 1000 : 0;
+    const eta = left ? ` · ~${left < 90 ? `${Math.max(1, Math.round(left))} s` : `${Math.round(left / 60)} min`} left` : '';
+    status(`downloading ${label}… ${mb(p.loaded)} of ${mb(total)} MB${eta}`);
+  };
+}
 export class Declined extends Error { constructor() { super('download not started'); this.name = 'Declined'; } }
