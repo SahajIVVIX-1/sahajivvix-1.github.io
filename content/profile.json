@@ -3,8 +3,15 @@
   "title": "I build AI that reads, sees and acts.",
   "tagline": "AI engineer and B.Tech ICT student at PDEU, working on LLMs, NLP, computer vision, generative AI and agents.",
   "about": [
-    "I'm Sahaj, an AI engineer studying Information & Communication Technology at PDEU. I build systems that *read* text, *see* images and *act* through agents, and I measure them honestly.",
-    "Recent work: an ensemble that finds Crohn's lesions in capsule-endoscopy video, a multi-agent Corrective RAG orchestrator, and a reinforcement-learning environment where PPO and Llama agents learn to clean data, a language model that consolidates a day's notes into its weights overnight, entries in two Kaggle competitions (quantum circuit compilation and Santa 2026), and three shipped products (Smaran, vMix Manager and SentinelProxy). In 2026 I built LLM infrastructure (gateway, RAG runtime, memory layer) for 6G research at HNNOIX."
+    "I'm Sahaj Saliya, a final-year B.Tech student in Information & Communication Technology at Pandit Deendayal Energy University (PDEU), graduating in 2027. I build AI systems that *read* text, *see* images and *act* through agents, and I test every one of them carefully to see how well it really works.",
+    "As a Research & Innovation Intern at HNNOIX in 2026, I built core LLM infrastructure for 6G research: a model gateway, a retrieval-augmented generation (RAG) runtime and a memory layer.",
+    "My recent projects include:",
+    "- [CrohnSight](/work/crohnsight/), an ensemble model that detects Crohn's disease lesions in capsule-endoscopy video",
+    "- [A multi-agent Corrective RAG orchestrator](/work/agentic-rag/)",
+    "- [OpenEnv](/work/openenv/), a reinforcement-learning environment where PPO and Llama-based agents learn to clean data",
+    "- [A language model](/work/sleep-llm/) that turns a day's notes into updates to its own weights overnight",
+    "- Entries in two Kaggle competitions: [quantum circuit compilation](/work/quantum-compilation/) and [Santa 2026](/work/santa-elf-calculator/)",
+    "I've also shipped three products: [Smaran](/work/smaran/), [vMix Manager](/work/vmix-manager/) and [SentinelProxy](/work/sentinel-proxy/)."
   ],
   "location": "Gandhinagar, Gujarat, India",
   "email": "sahajs7959@gmail.com",

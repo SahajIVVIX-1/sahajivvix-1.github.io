@@ -64,7 +64,7 @@ export async function embedAll({ force = process.argv.includes('--force') } = {}
 
   // ---------- 3. attention between words on the page ----------
   const pageText = [
-    ...profile.about,
+    ...profile.about.map(plainAbout),
     ...projects.flatMap((p) => [p.task, p.problem, p.approach, p.limits, ...(p.features || []), p.stack.join(', '), ...p.metrics.flat()]),
     ...profile.experience.flatMap((r) => [...r.points, (r.tags || []).join(', ')]),
     ...profile.community.map((c) => `${c.role} ${c.org}`),
@@ -98,7 +98,7 @@ export async function embedAll({ force = process.argv.includes('--force') } = {}
   // A part is a block on the page with an id (about, each project, role, skill group, ...). Its vector is the mean of
   // its sentences' vectors. word -> part = 0.75 cosine + 0.25 if the part uses the word itself; part -> part = cosine.
   const parts = [
-    { id: 'about', label: 'About', text: profile.about.join(' ') },
+    { id: 'about', label: 'About', text: profile.about.map(plainAbout).join(' ') },
     ...projects.map((p) => ({ id: `p-${p.id}`, label: p.name, text: [p.name, p.problem, p.approach, p.limits, p.stack.join(', ')].join('. ') })),
     ...profile.skills.map((g) => ({ id: `s-${slug(g.group)}`, label: `${g.group} skills`, text: `${g.group}: ${g.items.join(', ')}` })),
     ...profile.experience.map((r) => ({ id: `x-${r.id}`, label: r.role, text: [`${r.role} at ${r.org}`, ...r.points, (r.tags || []).join(', ')].join('. ') })),
@@ -412,3 +412,6 @@ function loadPosts() {
 if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}` || process.argv[1]?.endsWith('embed.mjs')) {
   await embedAll();
 }
+
+// The intro is written with a little markup (list items, *em*, [links](/work/...)); the models get the plain words.
+function plainAbout(t) { return t.replace(/^- /, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\*/g, ''); }

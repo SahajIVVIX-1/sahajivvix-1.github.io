@@ -324,8 +324,8 @@ function profileCard() {
           <source type="image/avif" srcset="/assets/img/profile-260.avif 260w, /assets/img/profile-340.avif 340w, /assets/img/profile-520.avif 520w" sizes="(min-width: 1200px) 340px, (min-width: 900px) 300px, (min-width: 640px) 280px, 92vw">
           <img src="/assets/img/profile-520.webp" srcset="/assets/img/profile-260.webp 260w, /assets/img/profile-340.webp 340w, /assets/img/profile-520.webp 520w" sizes="(min-width: 1200px) 340px, (min-width: 900px) 300px, (min-width: 640px) 280px, 92vw" width="520" height="650" alt="Portrait of Sahaj Saliya by a lake lined with palm trees, wearing glasses and a white polo shirt" loading="lazy" decoding="async">
         </picture>
+        <div class="pc-scan" aria-hidden="true"></div>
       </div>
-      <div class="pc-scan" aria-hidden="true"></div>
       <div class="pc-hud" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <div class="pc-face" aria-hidden="true"><i></i><i></i><i></i><i></i><b class="mono">PROFILE · VERIFIED</b></div>
       <p class="pc-status mono"><i aria-hidden="true"></i>${esc(CARD.status)}</p>
@@ -338,6 +338,21 @@ function profileCard() {
     </figure>`;
 }
 
+// The intro (content/profile.json "about"): one paragraph per string, consecutive "- " strings as a list, *em* and
+// [text](/path/) inline. The first paragraph is the lead.
+function aboutHtml(items) {
+  const inline = (t) => esc(t).replace(/\*([^*]+)\*/g, '<em>$1</em>').replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a class="tok-link" href="$2">$1</a>');
+  const out = [];
+  let list = null;
+  items.forEach((t, i) => {
+    if (t.startsWith('- ')) { (list ||= []).push(`<li>${inline(t.slice(2))}</li>`); return; }
+    if (list) { out.push(`<ul class="about-list">${list.join('')}</ul>`); list = null; }
+    out.push(`<p${i === 0 ? ' class="lead"' : ''}>${inline(t)}</p>`);
+  });
+  if (list) out.push(`<ul class="about-list">${list.join('')}</ul>`);
+  return out.join('\n      ');
+}
+
 function aboutSection() {
   const e = profile.education;
   return `<section class="layer about" id="about" data-layer="2" data-layer-name="Embedding" aria-labelledby="about-h">
@@ -348,7 +363,7 @@ function aboutSection() {
   <div class="about-grid">
     ${profileCard()}
     <div class="about-text" data-attend>
-      ${profile.about.map((p, i) => `<p${i === 0 ? ' class="lead"' : ''}>${esc(p).replace(/\*([^*]+)\*/g, '<em>$1</em>')}</p>`).join('\n      ')}
+      ${aboutHtml(profile.about)}
     </div>
     <dl class="facts mono">
       <div><dt>school</dt><dd>${esc(e.school)}</dd></div>
