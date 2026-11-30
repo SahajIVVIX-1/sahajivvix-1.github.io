@@ -641,12 +641,19 @@ function trainingLog() {
   const open = w.issuesOpen + w.prsOpen, all = open + w.issuesClosed + w.prsMerged;
   const loss = all ? open / all : 0;
   const since = new Date(Date.parse(`${last}T00:00:00Z`) - 30 * 864e5).toISOString();
-  const updated = (github.repos || []).filter((r) => r.pushed_at >= since).length;
+  const active = (github.repos || []).filter((r) => r.pushed_at >= since).sort((a, b) => b.pushed_at.localeCompare(a.pushed_at));
   const max = Math.max(1, ...days.map(([, n]) => n));
+  const peak = days.reduce((a, b) => (b[1] > a[1] ? b : a), days[0]);
+  const activeDays = days.filter(([, n]) => n).length;
+  const total12w = days.reduce((a, [, n]) => a + n, 0);
   const ema = []; days.forEach(([, n], i) => ema.push(i ? ema[i - 1] * 0.8 + n * 0.2 : n));
-  const W = 840, H = 74, bw = W / days.length;
-  const bars = days.map(([d, n], i) => `<rect x="${(i * bw + 1).toFixed(1)}" y="${(H - 4 - (n / max) * (H - 12)).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${Math.max(n ? 2 : 1, (n / max) * (H - 12)).toFixed(1)}" class="${n ? 'on' : ''}"><title>${d}: ${n} contribution${n === 1 ? '' : 's'}</title></rect>`).join('');
-  const line = ema.map((v, i) => `${(i * bw + bw / 2).toFixed(1)},${(H - 4 - (v / max) * (H - 12)).toFixed(1)}`).join(' ');
+  // the chart: bars per day, a moving average, faint gridlines at quarter heights, month marks along the bottom
+  const W = 840, H = 132, top = 10, bot = 4, bw = W / days.length;
+  const y = (v) => (H - bot - (v / max) * (H - top - bot)).toFixed(1);
+  const grid = [0.25, 0.5, 0.75, 1].map((f) => `<line x1="0" x2="${W}" y1="${y(max * f)}" y2="${y(max * f)}"/>`).join('');
+  const bars = days.map(([d, n], i) => `<rect x="${(i * bw + 1).toFixed(1)}" y="${n ? y(n) : H - bot - 1}" width="${(bw - 2).toFixed(1)}" height="${n ? Math.max(2, (n / max) * (H - top - bot)).toFixed(1) : 1}" class="${n ? 'on' : ''}${d === peak[0] ? ' peak' : ''}"><title>${d}: ${n} contribution${n === 1 ? '' : 's'}</title></rect>`).join('');
+  const line = ema.map((v, i) => `${(i * bw + bw / 2).toFixed(1)},${y(v)}`).join(' ');
+  const months = days.map(([d], i) => [d, i]).filter(([d]) => d.endsWith('-01')).map(([d, i]) => `<span style="left:${((i / days.length) * 100).toFixed(2)}%">${new Date(`${d}T00:00:00Z`).toLocaleString('en-US', { month: 'short', timeZone: 'UTC' })}</span>`).join('');
   // latest pushes, one line per repo and day (several pushes on one day are added up)
   const pushes = [];
   for (const e of (github.events || []).filter((x) => x.type === 'PushEvent')) {
@@ -655,14 +662,37 @@ function trainingLog() {
     if (same) { same.n += e.commits || 0; same.more ||= e.commits == null; } else pushes.push({ ...e, n: e.commits || 0, more: e.commits == null });
   }
   pushes.splice(5);
-  const langs = Object.entries(github.languages || {}).sort((a, b) => b[1] - a[1]).slice(0, 3);
-  const lt = langs.reduce((a, [, v]) => a + v, 0) || 1;
+  const langAll = Object.entries(github.languages || {}).sort((a, b) => b[1] - a[1]);
+  const lsum = langAll.reduce((a, [, v]) => a + v, 0) || 1;
+  const langs = langAll.slice(0, 5).map(([l, v]) => [l, (v / lsum) * 100]);
+  const rest = 100 - langs.reduce((a, [, p]) => a + p, 0);
+  if (rest > 0.5) langs.push(['Other', rest]);
   const fmt = (n) => n.toLocaleString('en-US');
+  const short = (d) => new Date(`${d}T00:00:00Z`).toLocaleString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  const repoLink = (name) => { const p = portfolioAll.find((x) => x.repo === name); return p ? `<a href="/work/${p.id}/">${esc(name)}</a>` : `<a href="https://github.com/SahajIVVIX-1/${esc(name)}" rel="noopener">${esc(name)}</a>`; };
+  const tile = (k, v, cap) => `<div class="tl-stat"><dt>${k}</dt><dd><b>${v}</b><small>${cap}</small></dd></div>`;
   return `<div class="trainlog" aria-labelledby="tl-h">
     <header class="tl-head mono"><h3 id="tl-h"><span class="tl-dot" aria-hidden="true"></span>training log · live from GitHub</h3><span>updated <time datetime="${github.fetched_at}" data-live-ago>${github.fetched_at.slice(0, 16).replace('T', ' ')} UTC</time> · refreshed hourly</span></header>
-    <p class="tl-run mono"><span>step <b>${fmt(step)}</b><small>public contributions, last 12 months</small></span><span>loss <b>${loss.toFixed(2)}</b><small>open ÷ all issues and PRs (${open} of ${all}) · falls as they close</small></span><span>streak <b>${streak} day${streak === 1 ? '' : 's'}</b><small>in a row with public work</small></span><span>repos <b>${updated}</b><small>pushed in the last 30 days</small></span></p>
-    <figure class="tl-chart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Public work per day over the last 12 weeks, with a moving average"><g class="tl-bars">${bars}</g><polyline class="tl-ema" points="${line}"/></svg><figcaption class="mono"><span>${days[0][0]}</span><span>work per day · moving average</span><span>${last}</span></figcaption></figure>
-    <div class="tl-foot"><ol class="tl-pushes mono" aria-label="Latest pushes">${pushes.map((e) => `<li><span class="tl-repo">${esc(e.repo)}</span><span>${e.n ? `${e.n}${e.more ? '+' : ''} commit${e.n === 1 && !e.more ? '' : 's'}` : 'push'}</span><time datetime="${e.at}">${e.at.slice(0, 10)}</time></li>`).join('')}</ol><p class="tl-langs mono">${langs.map(([l, v]) => `${esc(l)} <b>${Math.round((v / lt) * 100)}%</b>`).join(' · ')}</p></div>
+    <dl class="tl-run mono">
+      ${tile('step', fmt(step), 'public contributions, last 12 months')}
+      ${tile('loss', loss.toFixed(2), `open ÷ all issues and PRs (${open} of ${all}); falls as they close`)}
+      ${tile('streak', `${streak}<i> day${streak === 1 ? '' : 's'}</i>`, 'in a row with public work')}
+      ${tile('repos', String(active.length), 'pushed in the last 30 days')}
+    </dl>
+    <figure class="tl-chart">
+      <figcaption class="tl-cap mono"><span>work per day · last 12 weeks</span><span><b>${fmt(total12w)}</b> contributions · <b>${activeDays}</b> active days · peak <b>${peak[1]}</b> on ${short(peak[0])}</span></figcaption>
+      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Public work per day over the last 12 weeks, with a moving average. Peak ${peak[1]} on ${peak[0]}."><g class="tl-grid">${grid}</g><g class="tl-bars">${bars}</g><polyline class="tl-ema" points="${line}"/></svg>
+      <div class="tl-axis mono" aria-hidden="true"><span class="tl-a0">${short(days[0][0])}</span>${months}<span class="tl-a1">${short(last)}</span></div>
+    </figure>
+    <div class="tl-foot">
+      <section class="tl-col"><h4 class="tl-h mono">Latest pushes</h4><ol class="tl-pushes mono">${pushes.map((e) => `<li><span class="tl-repo">${repoLink(e.repo)}</span><span>${e.n ? `${e.n}${e.more ? '+' : ''} commit${e.n === 1 && !e.more ? '' : 's'}` : 'push'}</span><time datetime="${e.at}">${short(e.at.slice(0, 10))}</time></li>`).join('')}</ol>
+        <div class="tl-week"><h4 class="tl-h mono">Last 7 days</h4><ol class="tl-days mono">${days.slice(-7).map(([d, n]) => `<li class="${n ? '' : 'is-zero'}" title="${d}: ${n} contribution${n === 1 ? '' : 's'}"><b style="--v:${Math.max(0.12, n / Math.max(1, ...days.slice(-7).map(([, m]) => m))).toFixed(2)}">${n}</b><span>${new Date(`${d}T00:00:00Z`).toLocaleString('en-US', { weekday: 'short', timeZone: 'UTC' })}</span></li>`).join('')}</ol></div></section>
+      <section class="tl-col"><h4 class="tl-h mono">Languages · all public code</h4>
+        <p class="tl-lbar" role="img" aria-label="${langs.map(([l, p]) => `${l} ${Math.round(p)}%`).join(', ')}">${langs.map(([, p], i) => `<i style="width:${p.toFixed(2)}%" data-k="${i}"></i>`).join('')}</p>
+        <ul class="tl-legend mono">${langs.map(([l, p], i) => `<li><i data-k="${i}" aria-hidden="true"></i>${esc(l)}<b>${p < 1 ? '<1' : Math.round(p)}%</b></li>`).join('')}</ul>
+        <dl class="tl-prof mono"><div><dt>public repos</dt><dd>${fmt(github.user?.public_repos ?? (github.repos || []).length)}</dd></div><div><dt>stars</dt><dd>${fmt(github.totals?.stars ?? 0)}</dd></div><div><dt>on GitHub since</dt><dd>${github.user?.since ? new Date(github.user.since).toLocaleString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : '·'}</dd></div></dl></section>
+      <section class="tl-col"><h4 class="tl-h mono">Active repos · last 30 days</h4><ul class="tl-pushes tl-active mono">${active.slice(0, 5).map((r) => `<li><span class="tl-repo">${repoLink(r.name)}</span><span>${esc(r.language || '·')}</span><time datetime="${r.pushed_at}">${short(r.pushed_at.slice(0, 10))}</time></li>`).join('')}${active.length > 5 ? `<li class="tl-more"><span>+ ${active.length - 5} more on <a href="https://github.com/SahajIVVIX-1" rel="noopener">GitHub</a></span></li>` : ''}</ul></section>
+    </div>
   </div>`;
 }
 
