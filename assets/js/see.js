@@ -2,9 +2,9 @@
 // embeddings of the visual descriptions of his projects and skills (data/clip.json, computed at build time).
 // Loaded only when a visitor picks, drops or pastes an image. The image is never uploaded: Transformers.js runs the
 // model here (served by this site, assets/models/), and the only downloads are its weights and data/clip.json.
-import { loadTF, mayDownload, Declined } from './tf.js'; // Transformers.js and CLIP from this site (assets/vendor, assets/models)
+import { loadTF, mayDownload, Declined, downloadProgress } from './tf.js'; // Transformers.js and CLIP from this site (assets/vendor, assets/models)
 const DTYPE = 'q8';
-const SIZE = '≈88 MB';
+const SIZE = '≈89 MB';
 // CLIP's own logit scale: turns cosine similarities into a distribution over the candidates.
 const SCALE = 100;
 
@@ -15,7 +15,7 @@ function load(status) {
     if (!(await mayDownload('clip'))) throw new Declined();
     status(`loading CLIP vision model (${SIZE}, once)…`);
     const [tf, clip] = await Promise.all([loadTF(), fetch('/data/clip.json').then((r) => r.json())]);
-    const progress = (p) => { if (p.status === 'progress' && p.progress != null && /onnx/.test(p.file || '')) status(`loading CLIP vision model… ${Math.round(p.progress)}%`); };
+    const progress = downloadProgress('clip', status);
     const [proc, model] = await Promise.all([
       tf.AutoProcessor.from_pretrained(clip.model),
       tf.CLIPVisionModelWithProjection.from_pretrained(clip.model, { dtype: DTYPE, progress_callback: progress }),

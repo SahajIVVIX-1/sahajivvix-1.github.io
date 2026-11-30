@@ -24,8 +24,10 @@ createServer(async (req, res) => {
     const type = TYPES[extname(file)] || 'application/octet-stream';
     // Like GitHub Pages, compress text assets when the client accepts it.
     const gz = /text|json|javascript|svg|xml/.test(type) && /gzip/.test(req.headers['accept-encoding'] || '');
-    res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache', ...(gz ? { 'Content-Encoding': 'gzip' } : {}) });
-    res.end(gz ? gzipSync(body) : body);
+    const out = gz ? gzipSync(body) : body;
+    // Content-Length too, like Pages: download progress (Transformers.js) needs the total
+    res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache', 'Content-Length': out.length, ...(gz ? { 'Content-Encoding': 'gzip' } : {}) });
+    res.end(out);
   } catch { send(404); }
 
   async function send(code) {
