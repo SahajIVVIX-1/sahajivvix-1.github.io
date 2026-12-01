@@ -6,13 +6,13 @@
 //   AI models and runtime    saved the first time they are used, never fetched again (until MODEL_VERSION changes)
 // If a page comes from a newer build than this worker, that page's files skip the saved set (no old JS with new
 // HTML), and the worker updates itself.
-const V = '9d99f215';
+const V = '0fb13cc7';
 const MV = '0110df8d';
 const SHELL = `shell-${V}`, PAGES = 'pages', FILES = 'files', MODELS = `models-${MV}`;
 const PRECACHE = [
   "/",
   "/resume/",
-  "/assets/css/main.css?v=9d99f215",
+  "/assets/css/main.css?v=0fb13cc7",
   "/assets/js/adapters.js",
   "/assets/js/ask/ask.js",
   "/assets/js/ask/engine.js",

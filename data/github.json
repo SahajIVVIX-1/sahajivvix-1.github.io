@@ -1,5 +1,5 @@
 {
- "fetched_at": "2026-11-30T08:21:45.797Z",
+ "fetched_at": "2026-12-01T02:03:09.996Z",
  "user": {
   "login": "SahajIVVIX-1",
   "public_repos": 21,
@@ -13,13 +13,13 @@
  },
  "languages": {
   "Python": 12345686,
-  "JavaScript": 1812332,
-  "HTML": 2067849,
-  "CSS": 304258,
-  "Shell": 9263,
+  "JavaScript": 1855124,
+  "HTML": 2384794,
+  "CSS": 321077,
+  "PowerShell": 11451,
+  "Shell": 9274,
   "TypeScript": 366224,
   "Batchfile": 8494,
-  "PowerShell": 11451,
   "Dockerfile": 10639,
   "Makefile": 827,
   "TeX": 535408
@@ -35,7 +35,19 @@
    "topics": [],
    "fork": false,
    "created_at": "2024-01-24T19:11:08Z",
-   "pushed_at": "2026-11-30T06:39:31Z"
+   "pushed_at": "2026-12-01T01:17:38Z"
+  },
+  {
+   "name": "SentinelProxy-Suite",
+   "description": "Built with an architecture prepared for Artificial Intelligence (AI) and Machine Learning (ML) pipelines, it features dynamic ad-blocking, malicious domain filtering (powered by predictive SQLite3 database blocklists), automatic system proxy mapping.",
+   "url": "https://github.com/SahajIVVIX-1/SentinelProxy-Suite",
+   "language": "JavaScript",
+   "stars": 1,
+   "forks": 1,
+   "topics": [],
+   "fork": false,
+   "created_at": "2026-02-20T14:48:24Z",
+   "pushed_at": "2026-11-30T20:35:04Z"
   },
   {
    "name": "sahajivvix-1.github.io",
@@ -51,7 +63,7 @@
    ],
    "fork": false,
    "created_at": "2026-04-25T07:43:48Z",
-   "pushed_at": "2026-11-29T20:31:54Z"
+   "pushed_at": "2026-11-30T18:42:07Z"
   },
   {
    "name": "blogs",
@@ -231,18 +243,6 @@
    "pushed_at": "2026-07-28T10:43:28Z"
   },
   {
-   "name": "SentinelProxy-Suite",
-   "description": "Built with an architecture prepared for Artificial Intelligence (AI) and Machine Learning (ML) pipelines, it features dynamic ad-blocking, malicious domain filtering (powered by predictive SQLite3 database blocklists), automatic system proxy mapping.",
-   "url": "https://github.com/SahajIVVIX-1/SentinelProxy-Suite",
-   "language": "JavaScript",
-   "stars": 1,
-   "forks": 1,
-   "topics": [],
-   "fork": false,
-   "created_at": "2026-02-20T14:48:24Z",
-   "pushed_at": "2026-07-13T11:15:00Z"
-  },
-  {
    "name": "vMix-Manager",
    "description": "vMix Manager is a powerful Python utility built with PyQt6 designed to automate the tedious parts of vMix production management. Instead of manually dragging hundreds of files, this tool allows you to manipulate .vmix XML files directly to handle batch imports, deep category restructuring, and project cleaning in seconds.",
    "url": "https://github.com/SahajIVVIX-1/vMix-Manager",
@@ -256,6 +256,44 @@
   }
  ],
  "events": [
+  {
+   "type": "PushEvent",
+   "repo": "sahajivvix-1.github.io",
+   "at": "2026-11-30T18:41:58Z",
+   "head": "026bcc72667d1c7ba3fc3ed0158591e6fab9e8fd",
+   "commits": 1
+  },
+  {
+   "type": "PushEvent",
+   "repo": "sahajivvix-1.github.io",
+   "at": "2026-11-30T16:19:08Z",
+   "head": "e6f1f461a48f9baf8bec86e802d5ef8c23b0ed75",
+   "commits": 3
+  },
+  {
+   "type": "CreateEvent",
+   "repo": "SentinelProxy-Suite",
+   "at": "2026-11-30T20:19:48Z"
+  },
+  {
+   "type": "PullRequestEvent",
+   "repo": "SentinelProxy-Suite",
+   "at": "2026-11-30T20:19:10Z"
+  },
+  {
+   "type": "PushEvent",
+   "repo": "sahajivvix-1.github.io",
+   "at": "2026-11-28T04:54:16Z",
+   "head": "ef842341df2efba8b5413eda4717cf5b5854b9c8",
+   "commits": 1
+  },
+  {
+   "type": "PushEvent",
+   "repo": "sahajivvix-1.github.io",
+   "at": "2026-11-27T20:27:07Z",
+   "head": "9532ed3c2767413cc4b5e0f4c6a056ae550baecc",
+   "commits": 1
+  },
   {
    "type": "PushEvent",
    "repo": "sahajivvix-1.github.io",
@@ -422,41 +460,6 @@
    "repo": "sahajivvix-1.github.io",
    "at": "2026-11-26T20:24:38Z",
    "head": "f48aa5d86a669ea5e01dcb825ddea9f7749553e1",
-   "commits": 1
-  },
-  {
-   "type": "PushEvent",
-   "repo": "blogs",
-   "at": "2026-11-26T23:51:20Z",
-   "head": "dcf0de7c8ba71461b16d2d8cc0a380f424cd56e9",
-   "commits": 1
-  },
-  {
-   "type": "PushEvent",
-   "repo": "blogs",
-   "at": "2026-11-26T15:21:58Z",
-   "head": "71bca68181018aaf454d365ff7adb41c2ae83072",
-   "commits": 1
-  },
-  {
-   "type": "PushEvent",
-   "repo": "sahajivvix-1.github.io",
-   "at": "2026-11-27T18:35:51Z",
-   "head": "41759033424b5bf4c04450266420dccadc8c77f8",
-   "commits": 1
-  },
-  {
-   "type": "PushEvent",
-   "repo": "sahajivvix-1.github.io",
-   "at": "2026-11-26T14:01:07Z",
-   "head": "1ead0578e3ff7fff87838ac69594b7624598fcf5",
-   "commits": 1
-  },
-  {
-   "type": "PushEvent",
-   "repo": "blogs",
-   "at": "2026-11-26T16:08:40Z",
-   "head": "3f654180297c6bfb4b5ff5155edffbdc797d9d3a",
    "commits": 1
   }
  ],
@@ -935,7 +938,7 @@
   ],
   [
    "2026-03-28",
-   29
+   28
   ],
   [
    "2026-03-29",
@@ -1363,7 +1366,7 @@
   ],
   [
    "2026-07-13",
-   4
+   3
   ],
   [
    "2026-07-14",
@@ -1923,7 +1926,11 @@
   ],
   [
    "2026-11-30",
-   0
+   5
+  ],
+  [
+   "2026-12-01",
+   2
   ]
  ],
  "work": {
