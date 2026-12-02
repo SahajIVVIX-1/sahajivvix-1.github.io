@@ -7,7 +7,7 @@
 // If a page comes from a newer build than this worker, that page's files skip the saved set (no old JS with new
 // HTML), and the worker updates itself.
 const V = '4ddc2ab6';
-const MV = '0110df8d';
+const MV = '0249a429';
 const SHELL = `shell-${V}`, PAGES = 'pages', FILES = 'files', MODELS = `models-${MV}`;
 const PRECACHE = [
   "/",
