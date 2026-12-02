@@ -75,6 +75,7 @@ initHeader();
 try { initMenu(); } catch (e) { console.error('menu', e); }
 initResume();
 initLatexPdf();
+if (document.querySelector('[data-lx-pages]')) import('./latex-viewer.js').then((m) => m.initLatexViewer());
 initContext({ reducedMotion });
 initAnchors();
 initTransitions();
