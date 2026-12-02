@@ -110,75 +110,773 @@
       <section class="cs-block cs-wide"><h2 class="cs-h mono">Results</h2><ul class="specs cs-specs"><li><span class="sp-k">Today&#39;s facts, held-out phrasings</span><span class="sp-v">0.38 (naive 0.11), mean of 3 seeds</span></li><li><span class="sp-k">Old-skill probe (ARC-Easy, HellaSwag, GSM8K)</span><span class="sp-v">0.475 (base model 0.460, naive 0.392)</span></li><li><span class="sp-k">WikiText-2 perplexity</span><span class="sp-v">39.6 (base model 26.6, naive 44.2)</span></li><li><span class="sp-k">Hardware</span><span class="sp-v">4 GB laptop GPU (RTX 3050), 4-bit base model</span></li></ul></section>
       <section class="cs-block cs-wide cs-limits"><h2 class="cs-h mono">Limits, stated plainly</h2><p>Indicative only: 3 seeds, 5 nights, a 0.5B model and roughly 50 to 100 questions per cell. Training on dreams at all raises perplexity above the base model. Whether one rank-16 adapter holds about 1,500 facts is untested; a 30-night run is in progress. The earlier replay design forgot most earlier days (0.07 at day 5).</p></section>
       <section class="cs-block"><h2 class="cs-h mono">Stack</h2><ul class="stack"><li>PyTorch</li><li>Qwen2.5-0.5B</li><li>QLoRA (NF4)</li><li>PEFT</li><li>bitsandbytes</li><li>Transformers</li><li>pytest</li></ul></section>
-      <section class="cs-block"><h2 class="cs-h mono">Team</h2><p>Solo project</p><p class="muted mono cs-gh">Python · ★ 0 · updated 2026-11-26</p></section>
+      <section class="cs-block"><h2 class="cs-h mono">Team</h2><p>Solo project</p><p class="muted mono cs-gh">Python · ★ 1 · updated 2026-12-02</p></section>
     </div>
     <section class="cs-readme" aria-labelledby="cs-rm">
       <h2 id="cs-rm" class="cs-h mono">The full write-up <span class="muted">· from the project's README on GitHub, refreshed hourly · figures are on <a href="https://github.com/SahajIVVIX-1/Sleep-Consolidating-LLM#readme" rel="noopener">GitHub</a></span></h2>
-      <div class="cs-md"><p>Can a language model learn from its day the way a brain does: take notes while awake, then &quot;sleep&quot; and turn the notes into weights, without forgetting what it already knew? This project builds that loop on a laptop with a 4 GB GPU and measures it honestly.</p>
-<h2>The loop</h2>
-<p>Each simulated day has a day phase and a night phase.</p>
+      <div class="cs-md"><h2>Sleep-Consolidating LLM</h2>
+<blockquote>
+<p>A small language model that learns new facts <strong>by day</strong> (it writes them into an external notebook) and <strong>consolidates them at night</strong> (it dreams up varied practice data from its own notes and trains a LoRA adapter on it), so that afterwards it can answer <strong>without the notebook</strong> and without forgetting what it knew before.</p>
+</blockquote>
+<p><strong>Contents:</strong> <a href="https://github.com/SahajIVVIX-1/Sleep-Consolidating-LLM#tldr" rel="noopener">TL;DR</a> · <a href="https://github.com/SahajIVVIX-1/Sleep-Consolidating-LLM#the-idea" rel="noopener">The idea</a> · <a href="https://github.com/SahajIVVIX-1/Sleep-Consolidating-LLM#how-it-works" rel="noopener">How it works</a> · <a href="https://github.com/SahajIVVIX-1/Sleep-Consolidating-LLM#methods-in-detail" rel="noopener">Methods in detail</a> · <a href="https://github.com/SahajIVVIX-1/Sleep-Consolidating-LLM#experimental-setup" rel="noopener">Experimental setup</a> · <a href="https://github.com/SahajIVVIX-1/Sleep-Consolidating-LLM#results" rel="noopener">Results</a> · <a href="https://github.com/SahajIVVIX-1/Sleep-Consolidating-LLM#what-went-wrong-along-the-way" rel="noopener">What went wrong along the way</a> · <a href="https://github.com/SahajIVVIX-1/Sleep-Consolidating-LLM#limitations" rel="noopener">Limitations</a> · <a href="https://github.com/SahajIVVIX-1/Sleep-Consolidating-LLM#reproduce" rel="noopener">Reproduce</a> · <a href="https://github.com/SahajIVVIX-1/Sleep-Consolidating-LLM#repository-map" rel="noopener">Repository map</a> · <a href="https://github.com/SahajIVVIX-1/Sleep-Consolidating-LLM#roadmap" rel="noopener">Roadmap</a> · <a href="https://github.com/SahajIVVIX-1/Sleep-Consolidating-LLM#related-ideas" rel="noopener">Related ideas</a> · <a href="https://github.com/SahajIVVIX-1/Sleep-Consolidating-LLM#license" rel="noopener">License</a></p>
+<hr>
+<h2>TL;DR</h2>
 <ul>
-<li><strong>Day.</strong> A 4-bit Qwen2.5-0.5B-Instruct reads that day&#39;s documents and writes atomic fact notes into an append-only notebook. Notes are scored against the ground truth of the world (day 1: 41 of 50 sentences parsed, recall 0.70, precision 0.85).</li>
-<li><strong>Night.</strong> The model dreams. From the notes it generates question-answer pairs, paraphrases and counterfactual variations, then trains one QLoRA adapter on them mixed with replay.</li>
-<li><strong>Morning.</strong> Questions about the new facts are asked with no notebook access, so only what reached the weights counts.</li>
+<li><strong>The task.</strong> Each simulated <em>day</em> the model reads 20–50 new facts about an invented world (people, companies, cities; some facts overwrite earlier ones) and may only keep them in a notebook. Each <em>night</em> it generates its own practice data from the notebook and trains <strong>one cumulative 4-bit LoRA adapter</strong>. The test the next morning: answer <em>held-out phrasings</em> of the questions <strong>with no notebook</strong>, while keeping its old skills (ARC-Easy, HellaSwag, GSM8K, WikiText perplexity).</li>
+<li><strong>The contribution.</strong> (1) A <strong>dream-diversity regulariser</strong> that measures collapse in the self-generated data and counters it at the data level; (2) <strong>replay</strong> of old-skill data and of <em>past days&#39; dreams</em>, plus a <strong>KL penalty to the base model</strong>, to limit forgetting.</li>
+<li><strong>What it does</strong> (3 seeds, day 5, mean ± std; <em>naive</em> = identical training on the model&#39;s raw dreams, with no regulariser, replay or KL):
+accuracy on <strong>earlier days&#39; facts 0.325 ± 0.055 vs 0.035 ± 0.009</strong>; on today&#39;s facts 0.377 ± 0.078 vs 0.108 ± 0.064; old-skill probe 0.475 ± 0.009 vs 0.392 ± 0.018 (base model 0.460); WikiText perplexity 39.6 ± 1.4 vs 44.2 ± 3.8 (base model 26.6).</li>
+<li><strong>30 simulated days</strong> (one run): accuracy on earlier days&#39; facts never decays, staying between 0.276 and 0.413 (0.288 on 1,838 questions on day 30), and the old-skill probe stays at 0.430–0.500 (base model 0.460). But WikiText perplexity creeps from 30.1 to 49.4, and only about 30% of earlier facts are recalled.</li>
+<li><strong>Honest summary.</strong> The pre-registered 5-day go/no-go gate passes, narrowly (perplexity 39.6 against a limit of 40; seed 0 alone is 41.2). General-language drift is the unsolved cost. Everything is one small model on synthetic facts; read <a href="https://github.com/SahajIVVIX-1/Sleep-Consolidating-LLM#limitations" rel="noopener">Limitations</a> before trusting any single number.</li>
 </ul>
-<h2>Synthetic world</h2>
-<p>Names of people, companies, cities and products are built from syllable generators so the base model has no prior (measured accuracy before the night: 0.000). Each day adds 20 to 50 facts as (subject, relation, object) triples, and about 20% from day 2 on update earlier facts, so &quot;latest value wins&quot; can be checked. Question templates are split into train templates (the dream generator may use them) and held-out templates (never shown to the generator or the trainer); a unit test enforces the split.</p>
-<h2>Dreams</h2>
-<ul>
-<li><strong>Answer-first QA.</strong> The answer is the extracted object of the note and the model only writes the question. This raised the share of valid dream questions from 19% to 69% on the first pass.</li>
-<li><strong>Grounding and de-duplication.</strong> The question must mention the subject, must not contain the answer and must end with a question mark; near-duplicates (cosine above 0.92) are dropped.</li>
-<li><strong>Diversity regulariser.</strong> Candidates are over-generated 3 times, then chosen by greedy max-min selection with per-fact coverage and per-kind quotas (QA, paraphrase, counterfactual, multi-hop). Distinct-n, self-BLEU and MiniLM embedding dispersion are logged every night, and a collapse alarm raises the sampling temperature.</li>
-</ul>
-<h2>Sleep</h2>
-<ul>
-<li><strong>QLoRA.</strong> NF4 with double quantisation, rank 16, alpha 32, all linear projections, gradient checkpointing, micro-batch 2, sequence length 256. Loss is on answer tokens only.</li>
-<li><strong>Replay.</strong> A night mixes 40% dreams from earlier nights (a day-balanced reservoir, counterfactuals excluded, dreams of superseded facts pruned), 20% old-skill items from the ARC-Easy, HellaSwag and GSM8K train splits and 40% new dreams.</li>
-<li><strong>KL to the base model.</strong> A KL penalty on the replay tokens keeps the language distribution from drifting; weights 0.1 and 0.2 were tried.</li>
-<li><strong>One adapter.</strong> A single adapter is trained continuously across nights. Merging into a 4-bit base is lossy and costs RAM on a 4 GB card.</li>
-<li><strong>Lean logits.</strong> The language-model head is evaluated only at assistant-token positions. This fixed a replay-only memory spike (peak RSS 5.0 GB to 1.8 GB) caused by the batch x sequence x 152k fp32 logits tensor spilling into system RAM, with the same loss and gradients.</li>
-</ul>
-<h2>Evaluation</h2>
-<ul>
-<li>New-knowledge QA on held-out phrasings, split into today&#39;s facts and earlier days&#39; facts, plus an upper bound with the notebook.</li>
-<li>Old-skill probe of 200 items (80 ARC-Easy, 80 HellaSwag, 40 GSM8K) and WikiText-2 perplexity on a fixed slice, before and after every night.</li>
-<li>Greedy decoding, fixed seeds, raw per-item outputs saved under <code>results/</code>.</li>
-</ul>
-<h2>Results (day 5, mean of 3 seeds, KL weight 0.1)</h2>
+<h2>The idea</h2>
+<p>Brains are thought to learn in two stages: a fast episodic store (hippocampus) takes in today&#39;s experience, and during sleep it is <em>replayed</em> so that the slow store (neocortex) can absorb it without overwriting older knowledge. This project turns that analogy into an experiment on a language model. It is an analogy, not a claim about the brain.</p>
 <div class="cs-table" tabindex="0" role="region" aria-label="Table 1 (scrolls sideways on small screens)"><table>
 <thead>
 <tr>
-<th></th>
+<th>in the brain</th>
+<th>in this project</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>hippocampus: fast, episodic</td>
+<td>the <strong>notebook</strong>: append-only JSONL notes, retrieved into the prompt</td>
+</tr>
+<tr>
+<td>neocortex: slow, distributed</td>
+<td>one <strong>LoRA adapter</strong> on a frozen 4-bit base model</td>
+</tr>
+<tr>
+<td>sleep replay</td>
+<td><strong>dreams</strong>: generated QA, paraphrases, counterfactuals and multi-hop questions</td>
+</tr>
+<tr>
+<td>interleaving old memories</td>
+<td><strong>replay buffer</strong> (old skills + past dreams) and a <strong>KL penalty</strong> to the base model</td>
+</tr>
+</tbody></table></div>
+<p>Two things are known to go wrong, and they are what the project studies:</p>
+<ol>
+<li><strong>Self-generated data collapses.</strong> A model trained on its own output produces more and more repetitive data. Here: the dreams lose diversity from night to night, so the regulariser measures it every night and acts on it.</li>
+<li><strong>Fine-tuning forgets.</strong> Training on tonight&#39;s facts erases old skills <em>and</em> earlier days&#39; facts. Here: replay and a KL anchor to the base model.</li>
+</ol>
+<h2>How it works</h2>
+<pre tabindex="0"><code>flowchart LR
+    subgraph DAY[&quot;DAY: weights frozen, knowledge lives in context&quot;]
+        D1[&quot;new documents&lt;br/&gt;20-50 facts&quot;] --&gt; D2[&quot;agent extracts&lt;br/&gt;subject | relation | object&quot;]
+        D2 --&gt; D3[(&quot;notebook.jsonl&lt;br/&gt;updates supersede old notes&quot;)]
+    end
+    subgraph NIGHT[&quot;NIGHT: weights change&quot;]
+        N1[&quot;dream: QA, paraphrase,&lt;br/&gt;counterfactual, multi-hop&quot;] --&gt; N2[&quot;diversity regulariser&lt;br/&gt;over-generate, dedupe, select&quot;]
+        N2 --&gt; N3[&quot;mix with replay:&lt;br/&gt;past dreams + old-skill data&quot;]
+        N3 --&gt; N4[&quot;QLoRA on ONE&lt;br/&gt;cumulative adapter&lt;br/&gt;+ KL to the base model&quot;]
+    end
+    subgraph MORNING[&quot;NEXT MORNING&quot;]
+        E1[&quot;answer questions&lt;br/&gt;WITHOUT the notebook&quot;]
+        E2[&quot;old-skill probe&lt;br/&gt;WikiText perplexity&quot;]
+    end
+    D3 --&gt; N1
+    N4 --&gt; E1
+    N4 --&gt; E2
+    N4 -. &quot;same adapter, next day&quot; .-&gt; D1
+</code></pre>
+<p>The night in more detail:</p>
+<pre tabindex="0"><code>flowchart TD
+    notes[&quot;today&#39;s active notes&quot;] --&gt; gen[&quot;generate candidates&lt;br/&gt;answer-first QA, paraphrase,&lt;br/&gt;counterfactual, multi-hop&quot;]
+    gen --&gt; val{&quot;validate:&lt;br/&gt;format, grounding,&lt;br/&gt;topic, duplicate&quot;}
+    val -- &quot;rejected&quot; --&gt; retry[&quot;retry up to 2 times&quot;]
+    retry --&gt; gen
+    val -- &quot;valid&quot; --&gt; pool[&quot;candidate pool&quot;]
+    pool --&gt; dedup[&quot;drop near-duplicates&lt;br/&gt;cosine similarity above 0.92&quot;]
+    dedup --&gt; enough{&quot;pool at least 2x quota&lt;br/&gt;for every dream kind?&quot;}
+    enough -- &quot;no, at most 3 rounds&quot; --&gt; gen
+    enough -- &quot;yes&quot; --&gt; select[&quot;farthest-point selection&lt;br/&gt;at least 3 dreams per fact,&lt;br/&gt;per-kind quotas&quot;]
+    select --&gt; metrics[&quot;night metrics + collapse alarm&lt;br/&gt;raise temperature, add prompt variety&quot;]
+    select --&gt; mix[&quot;tonight&#39;s training batch&quot;]
+    res[(&quot;reservoir of past dreams&lt;br/&gt;day-balanced, no counterfactuals,&lt;br/&gt;superseded facts pruned&quot;)] --&gt; mix
+    old[(&quot;old-skill buffer&lt;br/&gt;ARC, HellaSwag, GSM8K, Alpaca&quot;)] --&gt; mix
+    mix --&gt; train[&quot;LoRA training:&lt;br/&gt;cross-entropy + KL to base on replay items&quot;]
+    train --&gt; adapter[(&quot;adapter, kept for tomorrow&quot;)]
+</code></pre>
+<div class="cs-table" tabindex="0" role="region" aria-label="Table 2 (scrolls sideways on small screens)"><table>
+<thead>
+<tr>
+<th>stage</th>
+<th>what it does</th>
+<th>code</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>world</td>
+<td>seeded fictional world, 20–50 facts per day, 20% of facts from day 2 on are updates, held-out question phrasings</td>
+<td><code>src/sleepllm/data/synthetic_world.py</code></td>
+</tr>
+<tr>
+<td>notebook</td>
+<td>append-only JSONL notes with BM25 retrieval; a later note on the same (subject, relation) supersedes earlier ones</td>
+<td><code>src/sleepllm/notebook.py</code></td>
+</tr>
+<tr>
+<td>day</td>
+<td>the model extracts a <code>subject | relation | object</code> key from each sentence (few-shot); extraction recall and precision are measured against ground truth</td>
+<td><code>src/sleepllm/day.py</code></td>
+</tr>
+<tr>
+<td>dream</td>
+<td>generation, validation, retries, adaptive over-generation, selection, collapse alarm</td>
+<td><code>src/sleepllm/dream.py</code>, <code>src/sleepllm/diversity.py</code></td>
+</tr>
+<tr>
+<td>replay</td>
+<td>fixed old-skill buffer (400 items from the <em>train</em> splits) and a reservoir of past dreams</td>
+<td><code>src/sleepllm/replay.py</code></td>
+</tr>
+<tr>
+<td>sleep</td>
+<td>QLoRA training with answer-token loss, optional KL to the base model</td>
+<td><code>src/sleepllm/sleep.py</code></td>
+</tr>
+<tr>
+<td>eval</td>
+<td>accuracy without the notebook, old-skill probe, WikiText perplexity</td>
+<td><code>src/sleepllm/eval.py</code></td>
+</tr>
+<tr>
+<td>driver</td>
+<td>day/night loop, per-day checkpoints, resumable</td>
+<td><code>src/sleepllm/pilot.py</code>, <code>scripts/run_pilot.py</code></td>
+</tr>
+</tbody></table></div>
+<h2>Methods in detail</h2>
+<h3>The synthetic world</h3>
+<p>Facts are invented so the base model cannot know them and answers can be checked exactly. Names are generated from syllables; relations are below. Each relation has 3 <em>training</em> question templates (dreams may use them) and 2 <em>held-out</em> templates that never appear in any dream or training example; accuracy is always measured on the held-out phrasings. A test enforces that the two sets are disjoint.</p>
+<pre tabindex="0"><code>erDiagram
+    PERSON }o--|| COMPANY : employer
+    PERSON }o--|| CITY : home_city
+    COMPANY }o--|| CITY : hq
+    COMPANY }o--|| PERSON : ceo
+    PERSON {
+        string role
+        int birth_year
+    }
+    COMPANY {
+        int founded
+        string product
+    }
+</code></pre>
+<p>From day 2 on, 20% of each day&#39;s facts overwrite an earlier fact (for example a new CEO), and the correct answer is always the latest value.</p>
+<h3>Dreams: answer-first generation</h3>
+<p>Asking a 0.5B model for &quot;a question and its answer&quot; fails most of the time: it invents long answers that are not in the note, or breaks the format. The fix was to <strong>take the answer from the note and let the model write only the question</strong>, then validate it (mentions the subject, does not leak the answer, ends in a question mark, not truncated, not a duplicate), with up to two retries. Dream kinds: QA (45%), paraphrase (25%), counterfactual &quot;in an alternate world&quot; variants (15%) and two-note multi-hop questions (15%).</p>
+<div class="cs-table" tabindex="0" role="region" aria-label="Table 3 (scrolls sideways on small screens)"><table>
+<thead>
+<tr>
+<th>generator</th>
+<th>attempts</th>
+<th>valid</th>
+<th>valid per attempt</th>
+<th>first-pass slot yield</th>
+<th>final slot fill</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Phase 1 prompt</td>
+<td>150</td>
+<td>29</td>
+<td>19.3%</td>
+<td>19.3%</td>
+<td>n/a (no retries)</td>
+</tr>
+<tr>
+<td>answer-first + retries</td>
+<td>230</td>
+<td>132</td>
+<td>57.4%</td>
+<td>68.7%</td>
+<td>88.0%</td>
+</tr>
+</tbody></table></div>
+<h3>The dream-diversity regulariser</h3>
+<p>It works on the data, not on the loss, in four steps (all implemented in <code>dream.py</code> and <code>diversity.py</code>):</p>
+<ol>
+<li><strong>Over-generate until the pool is big enough.</strong> Keep generating candidates until every dream kind has at least 2× its quota of <em>non-duplicate</em> candidates (at most 3 rounds). An early version generated a fixed 3× and then threw so much away that selection had nothing to choose from.</li>
+<li><strong>Drop near-duplicates</strong> (cosine similarity above 0.92 on <code>all-MiniLM-L6-v2</code> embeddings, run on the CPU).</li>
+<li><strong>Select a diverse subset</strong> by farthest-point (max-min) selection with at least 3 dreams per fact and per-kind quotas. If a kind is short, its quota may be exceeded by at most 1.5×; the set is allowed to come out smaller instead of being topped up with one low-diversity kind.</li>
+<li><strong>Watch for collapse.</strong> Every night the pipeline logs distinct-1/2/3, self-BLEU, embedding dispersion and vocabulary entropy (against the source notes), plus candidates generated, kept and rejected and the diversity of kept versus rejected. If the <em>size-matched</em> distinct-2 or dispersion falls more than 15% below night 1, the next night&#39;s sampling temperature rises by 0.1 (cap 1.2) and one more few-shot prompt variant is unlocked.</li>
+</ol>
+<p>Raw distinct-n depends on how many samples there are, so the alarm and all comparisons use a <strong>size-matched</strong> version (the mean over random subsets of 100 dreams).</p>
+<h3>Replay and the KL penalty</h3>
+<p>Each night&#39;s training batch is <strong>40% new dreams, 40% past-day dreams and 20% old-skill items</strong>.</p>
+<ul>
+<li><strong>Old-skill buffer:</strong> 400 items, 100 each from the <em>train</em> splits of ARC-Easy, HellaSwag and GSM8K and from <code>alpaca-cleaned</code>. A test checks that it never overlaps the evaluation items.</li>
+<li><strong>Reservoir of past dreams:</strong> capped at 1,500, filled day by day and sampled <strong>day-balanced</strong> (every earlier day gets an equal share). Counterfactual dreams are excluded because they are not true, and dreams about a fact that a later note superseded are pruned.</li>
+<li><strong>KL to the base model:</strong> on the answer tokens of replay items the loss adds <code>w · KL(p_base ‖ p_adapter)</code>, where the base model is the same network with the adapter switched off. It anchors general behaviour. <code>w = 0.1</code> was used for the three-seed gate and <code>w = 0.2</code> for the 30-day run.</li>
+<li><strong>One cumulative adapter</strong> is trained across nights. Merging the adapter into the weights every night was considered and <em>not</em> implemented: merging into a 4-bit base is lossy and costs extra memory on a 4 GB card.</li>
+</ul>
+<h3>Training and memory</h3>
+<p>QLoRA: NF4 base, rank 16, alpha 32, all attention and MLP projections, gradient checkpointing, micro-batch 2 × 8 accumulation steps, sequence length 256, 3 epochs per night with a cosine schedule. Early pilot runs were killed by running out of system RAM. The cause was not a dataset load but the full <code>(batch × sequence × 152k-vocabulary)</code> float32 logits tensor: PyTorch reserved more GPU memory than the 4 GB card has and Windows spilled the rest into system RAM. Computing the language-model head <strong>only at answer-token positions</strong> gives the same loss and gradients (checked by a GPU unit test) at about a third of the process RAM.</p>
+<div class="cs-table" tabindex="0" role="region" aria-label="Table 4 (scrolls sideways on small screens)"><table>
+<thead>
+<tr>
+<th>training path</th>
+<th>peak process RAM</th>
+<th>peak GPU memory reserved</th>
+<th>min free system RAM</th>
+<th>train time</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>full logits</td>
+<td>5017 MB</td>
+<td>6870 MB</td>
+<td>0.00 GB</td>
+<td>143 s</td>
+</tr>
+<tr>
+<td>logits only at answer tokens</td>
+<td>1763 MB</td>
+<td>2018 MB</td>
+<td>3.84 GB</td>
+<td>123 s</td>
+</tr>
+</tbody></table></div>
+<h2>Experimental setup</h2>
+<ul>
+<li><strong>Hardware and software:</strong> Windows 11, NVIDIA RTX 3050 Laptop GPU (4 GB), Python 3.12.10, PyTorch 2.6.0 + CUDA 12.4, transformers 5.24.0, peft 0.22.0, bitsandbytes 0.50.2 (4-bit works natively on Windows; no WSL needed).</li>
+<li><strong>Model:</strong> <code>Qwen/Qwen2.5-0.5B-Instruct</code>, 4-bit. A config for the 1.5B model exists (<code>configs/final_1p5b.yaml</code>) but has <strong>not</strong> been run.</li>
+<li><strong>Protocol:</strong> each experiment simulates 5 (or 30) days. All arms of one comparison share the same seeded world and the same notes (extracted once by the base model), so they differ only in the night.</li>
+<li><strong>Seeds:</strong> the seed also changes the world (different facts), so seed-to-seed variation includes world difficulty.</li>
+</ul>
+<div class="cs-table" tabindex="0" role="region" aria-label="Table 5 (scrolls sideways on small screens)"><table>
+<thead>
+<tr>
+<th>metric</th>
+<th>meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>accuracy on <strong>today&#39;s</strong> facts</td>
+<td>held-out phrasings of facts first stated today, answered with no notebook; 44–100 questions per day</td>
+</tr>
+<tr>
+<td>accuracy on <strong>earlier days&#39;</strong> facts</td>
+<td>the same, for facts stated on any earlier day (latest value if updated); grows to 1,838 questions by day 30</td>
+</tr>
+<tr>
+<td><strong>old-skill probe</strong></td>
+<td>200 fixed items: 80 ARC-Easy and 80 HellaSwag (log-likelihood choice) plus 40 GSM8K (exact match). The base model scores 0.460</td>
+</tr>
+<tr>
+<td><strong>WikiText-2 perplexity</strong></td>
+<td>first 50k tokens of the test split; base model 26.6; lower is better</td>
+</tr>
+<tr>
+<td><strong>matched distinct-2</strong></td>
+<td>distinct-2 of tonight&#39;s dreams averaged over random 100-dream subsets, so sets of different sizes compare fairly</td>
+</tr>
+<tr>
+<td><strong>collapse alarm</strong></td>
+<td>size-matched distinct-2 or dispersion more than 15% below night 1</td>
+</tr>
+</tbody></table></div>
+<h2>Results</h2>
+<pre tabindex="0"><code>flowchart LR
+    P0[&quot;Phase 0&lt;br/&gt;setup check&lt;br/&gt;4-bit QLoRA fits:&lt;br/&gt;1.7 GB peak at batch 2&quot;] --&gt; P1[&quot;Phase 1&lt;br/&gt;one day and night&lt;br/&gt;0.00 to 0.14 without&lt;br/&gt;the notebook&quot;]
+    P1 --&gt; P2[&quot;Phase 2&lt;br/&gt;pilot, 4 arms, then v2&lt;br/&gt;replay of past dreams&lt;br/&gt;holds earlier days&quot;]
+    P2 --&gt; P3[&quot;Phase 3&lt;br/&gt;RAM fix, sweep, 3 seeds&lt;br/&gt;KL to base tames&lt;br/&gt;perplexity: gate passes&quot;]
+    P3 --&gt; P4[&quot;Phase 4&lt;br/&gt;30 simulated days&quot;]
+</code></pre>
+<p>Every number below is generated from the files in <code>results/</code> by <code>scripts/make_readme_assets.py</code>; the chronological lab notebook with the failures is <a href="https://github.com/SahajIVVIX-1/Sleep-Consolidating-LLM/blob/HEAD/LOG.md" rel="noopener"><code>LOG.md</code></a>.</p>
+<h3>Phase 1: one day, one night</h3>
+<p>A single day of 50 facts and one night of naive dreaming, with no regulariser or replay. The model starts at zero (the facts are invented), learns about 14% of them into the adapter, and loses some old skill. With the notebook in the prompt it answers 73%, which is the ceiling for this approach.</p>
+<div class="cs-table" tabindex="0" role="region" aria-label="Table 6 (scrolls sideways on small screens)"><table>
+<thead>
+<tr>
+<th>metric</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>QA accuracy before the night (no notebook)</td>
+<td>0.000</td>
+</tr>
+<tr>
+<td>QA accuracy after the night (no notebook), all / held-out phrasings</td>
+<td>0.144 / 0.130</td>
+</tr>
+<tr>
+<td>QA accuracy with the notebook in the prompt (upper bound)</td>
+<td>0.728</td>
+</tr>
+<tr>
+<td>old-skill probe before → after</td>
+<td>0.460 → 0.415</td>
+</tr>
+<tr>
+<td>WikiText-2 perplexity before → after</td>
+<td>26.6 → 28.8</td>
+</tr>
+<tr>
+<td>dream set: samples / distinct-1 / distinct-2 / self-BLEU</td>
+<td>141 / 0.157 / 0.385 / 0.711</td>
+</tr>
+<tr>
+<td>one night (dreaming + training)</td>
+<td>178 s</td>
+</tr>
+</tbody></table></div>
+<h3>Phase 2: pilot with four arms, then a second version</h3>
+<p>Five days, seed 0. <em>v1</em> is the first implementation; <em>v2</em> adds adaptive over-generation, the day-balanced past-dream reservoir, pruning of superseded facts and a lower learning rate (1e-4). These changes were made together, so the table does not say which one matters most.</p>
+<div class="cs-table" tabindex="0" role="region" aria-label="Table 7 (scrolls sideways on small screens)"><table>
+<thead>
+<tr>
+<th>arm (seed 0, day 5)</th>
+<th>today</th>
+<th>earlier days</th>
+<th>old-skill</th>
+<th>WikiText ppl</th>
+<th>matched distinct-2</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>naive</td>
+<td>0.182</td>
+<td>0.025</td>
+<td>0.375</td>
+<td>46.2</td>
+<td>0.404</td>
+</tr>
+<tr>
+<td>reg v1</td>
+<td>0.106</td>
+<td>0.025</td>
+<td>0.390</td>
+<td>62.5</td>
+<td>0.364</td>
+</tr>
+<tr>
+<td>reg v2</td>
+<td>0.167</td>
+<td>0.043</td>
+<td>0.385</td>
+<td>61.1</td>
+<td>0.379</td>
+</tr>
+<tr>
+<td>replay v1</td>
+<td>0.364</td>
+<td>0.071</td>
+<td>0.465</td>
+<td>37.0</td>
+<td>0.413</td>
+</tr>
+<tr>
+<td>replay v2</td>
+<td>0.227</td>
+<td>0.195</td>
+<td>0.450</td>
+<td>35.6</td>
+<td>0.420</td>
+</tr>
+<tr>
+<td>both v1</td>
+<td>0.258</td>
+<td>0.060</td>
+<td>0.450</td>
+<td>43.5</td>
+<td>0.399</td>
+</tr>
+<tr>
+<td>both v2 (lr 1e-4)</td>
+<td>0.212</td>
+<td>0.206</td>
+<td>0.425</td>
+<td>40.7</td>
+<td>0.471</td>
+</tr>
+<tr>
+<td><em>base model</em></td>
+<td>n/a</td>
+<td>n/a</td>
+<td>0.460</td>
+<td>26.6</td>
+<td>n/a</td>
+</tr>
+</tbody></table></div>
+<p>Only the v2 replay arms keep earlier days&#39; facts (about 0.2 on each of days 2–5). v1 replay, which sampled past dreams uniformly, falls to 0.06–0.07 by day 5, close to the naive 0.03. The regulariser on its own did not improve retention or perplexity.</p>
+<h3>Phase 3: recovering accuracy without wrecking perplexity</h3>
+<p>Raising the learning rate to 2e-4 (S1) lifted both accuracy columns but pushed perplexity to 52.5. Four attempts to fix that, each changing one thing:</p>
+<div class="cs-table" tabindex="0" role="region" aria-label="Table 8 (scrolls sideways on small screens)"><table>
+<thead>
+<tr>
+<th>setting (seed 0, day 5)</th>
+<th>today</th>
+<th>earlier days</th>
+<th>old-skill</th>
+<th>WikiText ppl</th>
+<th>matched distinct-2</th>
+<th>alarm days</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>both v2 (lr 1e-4)</td>
+<td>0.212</td>
+<td>0.206</td>
+<td>0.425</td>
+<td>40.7</td>
+<td>0.471</td>
+<td>0</td>
+</tr>
+<tr>
+<td>S1 lr 2e-4</td>
+<td>0.500</td>
+<td>0.408</td>
+<td>0.440</td>
+<td>52.5</td>
+<td>0.433</td>
+<td>1</td>
+</tr>
+<tr>
+<td>S2 past share 25%</td>
+<td>0.288</td>
+<td>0.106</td>
+<td>0.445</td>
+<td>38.0</td>
+<td>0.442</td>
+<td>1</td>
+</tr>
+<tr>
+<td>S3 2 epochs new / 1 replay</td>
+<td>0.136</td>
+<td>0.099</td>
+<td>0.475</td>
+<td>30.9</td>
+<td>0.503</td>
+<td>0</td>
+</tr>
+<tr>
+<td>P1 text replay 12%</td>
+<td>0.439</td>
+<td>0.401</td>
+<td>0.460</td>
+<td>70.9</td>
+<td>0.468</td>
+<td>0</td>
+</tr>
+<tr>
+<td>P2 lr floor 5e-5</td>
+<td>0.515</td>
+<td>0.450</td>
+<td>0.440</td>
+<td>58.3</td>
+<td>0.441</td>
+<td>1</td>
+</tr>
+<tr>
+<td>P3 KL 0.1</td>
+<td>0.409</td>
+<td>0.383</td>
+<td>0.480</td>
+<td>41.2</td>
+<td>0.446</td>
+<td>0</td>
+</tr>
+<tr>
+<td>P3 KL 0.2</td>
+<td>0.545</td>
+<td>0.408</td>
+<td>0.470</td>
+<td>36.5</td>
+<td>0.457</td>
+<td>0</td>
+</tr>
+</tbody></table></div>
+<ul>
+<li><strong>P3, the KL penalty to the base model, is the only fix that worked.</strong> On seed 0 it gives perplexity 41.2 with weight 0.1 and 36.5 with weight 0.2 (against 52.5 without it), and over three seeds 0.1 gives 39.6 on average. The price is some accuracy, and weight 0.1 only just reaches the limit of 40.</li>
+<li>Replaying WikiText <em>training</em> text (P1) made perplexity much <em>worse</em> (70.9); I did not investigate why. A learning-rate floor (P2) also did not help.</li>
+</ul>
+<h3>Three seeds and the go/no-go gate</h3>
+<p><code>naive</code> against the same system without (<code>S1</code>) and with (<code>S1 + KL 0.1</code>) the KL penalty, three seeds each:</p>
+<div class="cs-table" tabindex="0" role="region" aria-label="Table 9 (scrolls sideways on small screens)"><table>
+<thead>
+<tr>
+<th>day 5, mean ± std over 3 seeds</th>
 <th>naive</th>
-<th>replay + regulariser + KL</th>
+<th>S1 (lr 2e-4)</th>
+<th>S1 + KL 0.1</th>
 </tr>
 </thead>
 <tbody><tr>
 <td>accuracy on today&#39;s facts</td>
-<td>0.108</td>
-<td>0.377</td>
+<td>0.108 ± 0.064</td>
+<td>0.495 ± 0.127</td>
+<td>0.377 ± 0.078</td>
 </tr>
 <tr>
 <td>accuracy on earlier days&#39; facts</td>
-<td>0.035</td>
-<td>0.325</td>
+<td>0.035 ± 0.009</td>
+<td>0.367 ± 0.046</td>
+<td>0.325 ± 0.055</td>
 </tr>
 <tr>
 <td>old-skill probe (base model 0.460)</td>
-<td>0.392</td>
-<td>0.475</td>
+<td>0.392 ± 0.018</td>
+<td>0.458 ± 0.020</td>
+<td>0.475 ± 0.009</td>
 </tr>
 <tr>
 <td>WikiText-2 perplexity (base model 26.6)</td>
-<td>44.2</td>
-<td>39.6</td>
+<td>44.2 ± 3.8</td>
+<td>48.8 ± 3.4</td>
+<td>39.6 ± 1.4</td>
+</tr>
+<tr>
+<td>matched distinct-2 of the dreams</td>
+<td>0.375 ± 0.031</td>
+<td>0.452 ± 0.019</td>
+<td>0.469 ± 0.034</td>
+</tr>
+<tr>
+<td>peak process RAM, MB</td>
+<td>2114 ± 69 (seed 0 not measured)</td>
+<td>2492 ± 712</td>
+<td>2522 ± 453</td>
+</tr>
+<tr>
+<td>mean night time, s</td>
+<td>287 ± 161</td>
+<td>1112 ± 381</td>
+<td>869 ± 104</td>
 </tr>
 </tbody></table></div>
-<p>Replay and the KL penalty keep the old skills at the base level while retaining about a third of earlier days&#39; facts without a notebook. Naive nightly fine-tuning retains almost none and degrades the old skills.</p>
-<h2>Honest limits</h2>
-<p>Three seeds, five nights, a 0.5B model and about 50 to 100 questions per cell: the numbers are indicative, not statistically established. Perplexity still rises above the base model. Capacity of one rank-16 adapter at about 1,500 facts is untested, and a 30-night run is in progress.</p>
-<h2>Layout</h2>
-<p><code>src/sleepllm/</code> holds the config, the synthetic world, notebook, day, dream, diversity, replay, sleep and eval modules. <code>scripts/</code> has the phase runners, profilers and the seed aggregator, <code>tests/</code> has the unit tests (notebook, world, diversity, regulariser, KL penalty, lean logits) and <code>results/</code> keeps every raw run. <code>LOG.md</code> records each step, including what failed.</p>
+<p>Per seed (today / earlier / old-skill / perplexity):</p>
+<div class="cs-table" tabindex="0" role="region" aria-label="Table 10 (scrolls sideways on small screens)"><table>
+<thead>
+<tr>
+<th>run</th>
+<th>seed 0</th>
+<th>seed 1</th>
+<th>seed 2</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>naive: today / earlier / old-skill / ppl</td>
+<td>0.18 / 0.02 / 0.38 / 46.2</td>
+<td>0.08 / 0.04 / 0.39 / 46.5</td>
+<td>0.07 / 0.04 / 0.41 / 39.9</td>
+</tr>
+<tr>
+<td>S1 (lr 2e-4): today / earlier / old-skill / ppl</td>
+<td>0.50 / 0.41 / 0.44 / 52.5</td>
+<td>0.37 / 0.32 / 0.46 / 47.9</td>
+<td>0.62 / 0.38 / 0.48 / 46.0</td>
+</tr>
+<tr>
+<td>S1 + KL 0.1: today / earlier / old-skill / ppl</td>
+<td>0.41 / 0.38 / 0.48 / 41.2</td>
+<td>0.29 / 0.27 / 0.48 / 38.7</td>
+<td>0.43 / 0.32 / 0.47 / 38.9</td>
+</tr>
+</tbody></table></div>
+<p>Before looking at any of these results, <code>PLAN.md</code> fixed six criteria for going on to a 30-day run. Applied unchanged to <code>S1 + KL 0.1</code>:</p>
+<div class="cs-table" tabindex="0" role="region" aria-label="Table 11 (scrolls sideways on small screens)"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>criterion (from PLAN.md, unchanged)</th>
+<th>result</th>
+<th>measured</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>peak RSS &lt; 3 GB in the replay arm</td>
+<td><strong>PASS</strong></td>
+<td>max over seeds 2794 MB</td>
+</tr>
+<tr>
+<td>2</td>
+<td>mean acc earlier ≥ 0.20 and acc today ≥ 0.25 (day 5)</td>
+<td><strong>PASS</strong></td>
+<td>earlier 0.325, today 0.377</td>
+</tr>
+<tr>
+<td>3</td>
+<td>old-skill ≥ 0.43 and WikiText ppl ≤ 40 (day 5, mean)</td>
+<td><strong>PASS</strong></td>
+<td>old-skill 0.475, ppl 39.63</td>
+</tr>
+<tr>
+<td>4</td>
+<td>matched distinct-2 ≥ naive, and no collapse alarm in ≥ 2 of 3 seeds</td>
+<td><strong>PASS</strong></td>
+<td>distinct-2 0.469 vs naive 0.375; alarm-free seeds 2/3</td>
+</tr>
+<tr>
+<td>5</td>
+<td>no run died of an unexplained crash</td>
+<td><strong>PASS</strong></td>
+<td>all 3 runs finished 5 days and their logs contain no FAILED/Traceback</td>
+</tr>
+<tr>
+<td>6</td>
+<td>measured night time fits a 30-night budget</td>
+<td><strong>PASS</strong></td>
+<td>869 s per night → 7.2 h of night time for 30 nights</td>
+</tr>
+</tbody></table></div>
+<p><strong>Decision for <code>S1 + KL 0.1</code>: GO</strong> (failing: none)</p>
+<p>The gate passes, but <strong>by thin margins on two criteria</strong> (perplexity 39.63 against 40; process RAM 2,794 MB against 3,000 MB). The KL penalty also costs accuracy: against <code>S1</code> today&#39;s accuracy drops from 0.495 to 0.377 and earlier days&#39; from 0.367 to 0.325. An earlier gate evaluation of <code>S1</code> alone (before the KL penalty existed) was a NO-GO on perplexity, RAM and alarms (its RAM failure came from two samples taken right after the laptop woke from sleep); the KL run is the one that passes.</p>
+<h3>Thirty simulated days</h3>
+<p>One run, seed 0, <code>S1 + KL 0.2</code> (the stronger penalty gave the best seed-0 perplexity; it was not part of the three-seed gate). About 17 hours of wall-clock time.</p>
+<div class="cs-table" tabindex="0" role="region" aria-label="Table 12 (scrolls sideways on small screens)"><table>
+<thead>
+<tr>
+<th>quantity</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>nights simulated / earlier-day questions asked on day 30</td>
+<td>30 / 1838</td>
+</tr>
+<tr>
+<td>accuracy on earlier days&#39; facts: day 2 → day 30 (mean over days 2–30)</td>
+<td>0.350 → 0.288 (0.332)</td>
+</tr>
+<tr>
+<td>accuracy on earlier days&#39; facts, min / max over days 2–30</td>
+<td>0.276 / 0.413</td>
+</tr>
+<tr>
+<td>accuracy on today&#39;s facts, mean of days 21–30</td>
+<td>0.593</td>
+</tr>
+<tr>
+<td>old-skill probe: min / max over 30 days (base model 0.460)</td>
+<td>0.430 / 0.500</td>
+</tr>
+<tr>
+<td>WikiText-2 perplexity: day 1 → day 5 → day 30 (base model 26.6)</td>
+<td>30.1 → 37.2 → 49.4</td>
+</tr>
+<tr>
+<td>matched distinct-2 of the dreams: day 1 → day 30</td>
+<td>0.523 → 0.472</td>
+</tr>
+<tr>
+<td>collapse alarms (days)</td>
+<td>4 (7, 13, 24, 26)</td>
+</tr>
+<tr>
+<td>mean night time / total night time</td>
+<td>1597 s / 13.3 h</td>
+</tr>
+<tr>
+<td>peak process RAM / peak VRAM (4096 MB card)</td>
+<td>1939 MB / 2341 MB</td>
+</tr>
+</tbody></table></div>
+<p>Over 30 nights the adapter keeps a stable share of earlier facts and does not lose old skills, but its general-language perplexity drifts steadily away from the base model, and the dreams get less diverse. The collapse alarm fired four times (days 7, 13, 24 and 26); the first three each raised the dream temperature by 0.1, reaching the 0.3 cap, and by the fourth it was already at the cap.</p>
+<h2>What went wrong along the way</h2>
+<ul>
+<li><strong>Only 19% of dream QA was usable.</strong> The model invented long, ungrounded answers. Answer-first generation took valid attempts to 57%.</li>
+<li><strong>The regulariser first looked harmful.</strong> Part of that was a metric artefact (distinct-n depends on the number of samples, hence the size-matched metric), part a pool too small to select from, and part a quota fallback that flooded the set with counterfactuals.</li>
+<li><strong>A 5 GB RAM spike</strong> in replay runs came from the logits tensor, not from the data (see above). Two runs were killed by the operating system before it was found.</li>
+<li><strong>A wrong crash diagnosis.</strong> Intermittent crashes were first blamed on a bitsandbytes kernel. The real cause was a debugging watchdog (<code>faulthandler.dump_traceback_later</code>) that I had added myself. The kernel workaround stayed as an opt-in switch and was not used for any result. Details in <a href="https://github.com/SahajIVVIX-1/Sleep-Consolidating-LLM/blob/HEAD/results/phase2_pilot/crash_evidence/README.md" rel="noopener"><code>results/phase2_pilot/crash_evidence/README.md</code></a>.</li>
+<li><strong>Interruptions.</strong> A system restart and a laptop sleep interrupted runs; the loop checkpoints the adapter and all state before it appends each day&#39;s row, so a run resumes from the last finished day.</li>
+</ul>
+<h2>Limitations</h2>
+<ul>
+<li><strong>Scale and task.</strong> One 0.5B model; templated synthetic facts; held-out phrasings are 2 templates per relation, so this measures generalisation to new phrasings of the same kinds of fact, not open-domain knowledge.</li>
+<li><strong>Recall is modest.</strong> Even the best system recalls only about 30% of earlier facts. For scale: in Phase 1, with one day&#39;s 50 facts in the notebook, the base model answered 73%. That is a different, easier setting, and I did not measure a notebook at 30 days, but it suggests the adapter is a slow, partial store.</li>
+<li><strong>Statistics.</strong> Three seeds, each a different world; standard deviations are shown, but there are no significance tests. The old-skill probe has 200 items (binomial 95% interval of roughly ±0.07 per run), so differences of a few hundredths are noise.</li>
+<li><strong>Selection effects.</strong> <code>S1</code> and the KL settings were chosen after looking at seed 0, so seed-0 numbers for them are optimistic. For <code>KL 0.1</code>, seeds 1 and 2 were run afterwards and are untouched.</li>
+<li><strong>The gate is thin and short.</strong> The perplexity margin is 0.37; a 5-day gate does not predict day 30 (perplexity is 36–41 at day 5 and 49 at day 30).</li>
+<li><strong>The 30-day run</strong> is a single run with <code>KL 0.2</code>, which was not three-seed validated; there is <strong>no 30-day naive baseline</strong>, so the 30-day numbers are not compared against a control. Adapter capacity beyond about 1,800 questions is untested.</li>
+<li><strong>Missing ablations.</strong> There is no three-seed run of the regulariser alone, replay alone or KL alone for the final configuration, so the contribution of each part is not isolated. In the pilot the regulariser alone did not beat naive on diversity at day 5 (0.379 against 0.404); with replay it did.</li>
+<li><strong>Metrics are proxies.</strong> Distinct-n and embedding dispersion measure variety, not usefulness; WikiText perplexity measures drift in one domain.</li>
+<li><strong>RAM for the seed-0 <code>naive</code> run</strong> was not measured, because the logger was added later; its row in the three-seed table averages two seeds.</li>
+<li><strong>Hardware.</strong> Everything ran on one Windows laptop; results on other hardware may differ numerically.</li>
+</ul>
+<h2>Reproduce</h2>
+<p>Tested on Windows 11 with an NVIDIA GPU; the models and datasets (ARC, HellaSwag, GSM8K, WikiText-2, Alpaca) download from the Hugging Face Hub on first use.</p>
+<pre tabindex="0"><code>py -3.12 -m venv .venv
+.venv\Scripts\activate
+pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cu124   # install torch first
+pip install -r requirements.txt
+pytest -q                                                                     # 45 tests (2 need the GPU)
+
+python scripts/phase0_checks.py                      # CUDA, 4-bit load, 20-step QLoRA smoke test
+python scripts/run_phase1.py                         # one day and one night, with all evaluations
+
+# 5-day arms (one process per arm; finished days are skipped on re-run, so interrupted runs resume)
+python scripts/run_pilot.py --days 5 --arms naive
+python scripts/run_pilot.py --days 5 --arms both_v2 --set out_dir=results/mine lora.lr=0.0002 lora.kl_weight=0.1
+
+# the 30-day run
+python scripts/run_pilot.py --days 30 --arms both_v2 --set out_dir=results/phase4/day30_kl02 lora.lr=0.0002 lora.kl_weight=0.2
+
+# rebuild every figure and table in this README from results/
+python scripts/make_readme_assets.py
+python scripts/build_readme.py
+</code></pre>
+<p>Any config value can be overridden with <code>--set section.key=value</code> (see <code>src/sleepllm/config.py</code>). A 5-day arm takes roughly 1.5–2 hours on an RTX 3050 Laptop; the 30-day run took about 17 hours, of which 13.3 hours were nights. Adapters are written next to the results but are git-ignored.</p>
+<h2>Repository map</h2>
+<pre tabindex="0"><code>flowchart LR
+    run[&quot;scripts/run_pilot.py&quot;] --&gt; pilot
+    subgraph pkg[&quot;src/sleepllm&quot;]
+        pilot[&quot;pilot.py&lt;br/&gt;day and night loop,&lt;br/&gt;arms, checkpoints&quot;]
+        day[&quot;day.py&lt;br/&gt;read documents,&lt;br/&gt;write notes&quot;]
+        notebook[&quot;notebook.py&lt;br/&gt;JSONL notes,&lt;br/&gt;retrieval&quot;]
+        dream[&quot;dream.py&lt;br/&gt;generate and validate&lt;br/&gt;dreams, regulariser&quot;]
+        diversity[&quot;diversity.py&lt;br/&gt;metrics, dedupe,&lt;br/&gt;selection, alarm&quot;]
+        replay[&quot;replay.py&lt;br/&gt;old-skill buffer,&lt;br/&gt;dream reservoir&quot;]
+        sleep[&quot;sleep.py&lt;br/&gt;QLoRA training,&lt;br/&gt;KL penalty&quot;]
+        evalm[&quot;eval.py&lt;br/&gt;QA accuracy, old-skill,&lt;br/&gt;perplexity&quot;]
+        llm[&quot;llm.py&lt;br/&gt;4-bit loading,&lt;br/&gt;batched generation&quot;]
+        world[&quot;data/synthetic_world.py&lt;br/&gt;world and questions&quot;]
+        cfg[&quot;config.py&lt;br/&gt;YAML and dataclasses&quot;]
+        utils[&quot;utils.py&lt;br/&gt;seeding, JSONL, CSV&quot;]
+    end
+    pilot --&gt; day &amp; dream &amp; sleep &amp; evalm &amp; replay &amp; cfg
+    day --&gt; notebook
+    dream --&gt; diversity
+    day &amp; dream &amp; sleep &amp; evalm --&gt; llm
+    day &amp; dream &amp; evalm --&gt; world
+    notebook &amp; replay --&gt; utils
+</code></pre>
+<pre tabindex="0"><code>.
+├── README.md               this file (generated from docs/README.template.md)
+├── PLAN.md                 the plan, including the go/no-go criteria fixed in advance
+├── LOG.md                  lab notebook: what was run, what came out, what broke
+├── configs/                dev_0p5b.yaml (0.5B), final_1p5b.yaml (1.5B, not run yet)
+├── src/sleepllm/           the library (see the module map above)
+├── scripts/                run_pilot.py (main entry point), run_phase1.py, phase0_checks.py,
+│                           aggregate_seeds.py, make_readme_assets.py, build_readme.py,
+│                           profile_*.py (memory profiling), *.bat (launchers used for the long runs)
+├── tests/                  45 tests: notebook, world, diversity, regulariser, replay, lean logits, KL
+├── data/                   old-skill probe items, replay pools (small JSONL files)
+├── docs/                   README template, figures/, tables/
+└── results/                raw outputs per phase: metrics.csv, per-day JSON, dreams, QA answers, logs
+    ├── phase0*.json  phase1/  phase2_stepA/  phase2_pilot/  phase3/  phase4/day30_kl02/
+</code></pre>
+<h2>Roadmap</h2>
+<ul>
+<li>Run the <strong>1.5B model</strong> (config ready).</li>
+<li>A <strong>30-day naive baseline</strong> and several 30-day seeds, so the long-run numbers have a control.</li>
+<li>Three-seed <strong>ablations</strong> of the regulariser, replay and KL penalty separately.</li>
+<li>Find out why general-text replay <em>hurt</em> perplexity, and try other ways to stop the long-run drift.</li>
+<li>Test <strong>adapter capacity</strong> (rank, or merging the adapter every night) beyond a few thousand facts.</li>
+<li>Evaluate general-language drift on more than WikiText.</li>
+</ul>
+<h2>Related ideas</h2>
+<ul>
+<li>McClelland, McNaughton and O&#39;Reilly (1995), <em>Why there are complementary learning systems in the hippocampus and neocortex</em>, Psychological Review.</li>
+<li>Shin et al. (2017), <em>Continual Learning with Deep Generative Replay</em>, NeurIPS.</li>
+<li>Shumailov et al. (2024), <em>AI models collapse when trained on recursively generated data</em>, Nature.</li>
+</ul>
+<h2>License</h2>
+<p>No license has been chosen yet, so by default all rights are reserved. Add a <code>LICENSE</code> file before reusing the code.</p>
 </div>
     </section>
     <nav class="cs-pager" aria-label="More case studies">
@@ -190,7 +888,7 @@
 <footer class="site-foot" data-foot>
   <p class="foot-copy-line">© 2026 Sahaj Saliya</p>
   <nav class="foot-links" aria-label="Elsewhere"><a class="foot-link" href="https://github.com/SahajIVVIX-1" target="_blank" rel="me noopener" aria-label="GitHub (opens in a new tab)">GitHub</a><a class="foot-link" href="https://www.linkedin.com/in/sahajs59/" target="_blank" rel="me noopener" aria-label="LinkedIn (opens in a new tab)">LinkedIn</a><a class="foot-link" href="https://x.com/SahajS59" target="_blank" rel="me noopener" aria-label="X (opens in a new tab)">X</a><a class="foot-link" href="https://leetcode.com/u/sahajs59/" target="_blank" rel="me noopener" aria-label="LeetCode (opens in a new tab)">LeetCode</a><a class="foot-link" href="mailto:sahajs7959@gmail.com" aria-label="Email Sahaj Saliya">Email</a></nav>
-  <p class="foot-card mono">last forward pass <time datetime="2026-12-01T02:03:09.996Z" title="2026-12-01 02:03 UTC" data-foot-time>2026-12-01 02:03 UTC</time> <span data-foot-ago></span><span class="foot-build" data-build="cee92a0b4b81288baf2e06b12272ff60cb2781c2"> · build <a class="foot-link" href="https://github.com/SahajIVVIX-1/sahajivvix-1.github.io/commit/cee92a0b4b81288baf2e06b12272ff60cb2781c2" target="_blank" rel="noopener" aria-label="build cee92a0: source commit on GitHub (opens in a new tab)">cee92a0</a><span data-build-state aria-live="polite"></span></span><span data-session hidden> · ip <b></b> <button class="foot-i" type="button" aria-label="About the IP lookup" aria-describedby="ip-tip">i</button><span class="foot-tip" id="ip-tip" role="tooltip">No IP lookup, no cookies, no analytics: this site loads only its own files and makes no third-party requests.</span></span></p>
+  <p class="foot-card mono">last forward pass <time datetime="2026-12-02T10:53:14.439Z" title="2026-12-02 10:53 UTC" data-foot-time>2026-12-02 10:53 UTC</time> <span data-foot-ago></span><span class="foot-build" data-build="7484c0145666a6648af42546d29929a8046dd66d"> · build <a class="foot-link" href="https://github.com/SahajIVVIX-1/sahajivvix-1.github.io/commit/7484c0145666a6648af42546d29929a8046dd66d" target="_blank" rel="noopener" aria-label="build 7484c01: source commit on GitHub (opens in a new tab)">7484c01</a><span data-build-state aria-live="polite"></span></span><span data-session hidden> · ip <b></b> <button class="foot-i" type="button" aria-label="About the IP lookup" aria-describedby="ip-tip">i</button><span class="foot-tip" id="ip-tip" role="tooltip">No IP lookup, no cookies, no analytics: this site loads only its own files and makes no third-party requests.</span></span></p>
   <span class="foot-btns"><button class="foot-top" type="button" data-plain-toggle aria-pressed="false" title="No loading screen, no animation">plain view</button>
   <button class="foot-top" type="button" data-to-top>↑ top</button></span>
 </footer>

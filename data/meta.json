@@ -1,7 +1,7 @@
 {
- "hash": "994c38cc2f2cb28f",
+ "hash": "2f9b35afdc136c4f",
  "model": "Xenova/all-MiniLM-L6-v2",
- "chunks": 240,
+ "chunks": 289,
  "qa": 475,
  "points": 480
 }
