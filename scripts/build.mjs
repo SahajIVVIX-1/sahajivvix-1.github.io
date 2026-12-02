@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { execSync } from 'node:child_process';
 import { readJSON, readText, write, esc, fmtMonth, fmtRange, slug, path, projectUrl, projectCodeLabel, loadPortfolio } from './lib.mjs';
 import { renderResume, RESUME_PDF } from './resume.mjs';
+import { renderLatexViewer, LATEX_VIEWER } from './latex-pdf.mjs';
 import { marked } from 'marked';
 
 if (process.argv.includes('--embed')) {
@@ -291,6 +292,7 @@ function heroSection() {
       <span id="persona-menu" class="persona-menu" data-persona-menu hidden role="group" aria-label="Choose a view">
         <span class="seg" data-seg><span class="seg-pill" aria-hidden="true"></span><button type="button" data-persona="recruiter" aria-pressed="false">Recruiter</button><button type="button" data-persona="developer" aria-pressed="false">Developer</button><button type="button" data-persona="researcher" aria-pressed="false">Researcher</button><button type="button" data-persona="curious" aria-pressed="false">Curious</button></span>
         <a class="seg-resume" href="${RESUME_PDF}" download="Sahaj-Saliya-Resume.pdf" data-resume><span data-resume-label>Download resume (PDF)</span></a>
+        <a class="seg-resume seg-latex" href="${LATEX_VIEWER}?v=icon" data-latex title="Click for the LaTeX PDF (Icon). Hold 5 seconds for the WIcon version."><span class="latex-fill" aria-hidden="true"></span><span class="latex-label">Download LaTeX PDF</span></a>
       </span>
       <span aria-hidden="true">·</span>
       <button type="button" class="tok-link persona-switch" data-plain-toggle aria-pressed="false" title="No loading screen, no animation">plain view</button>
@@ -1043,7 +1045,7 @@ function blogRedirect() {
 }
 
 function sitemap() {
-  const urls = ['/', '/resume/', ...portfolioAll.map((p) => `/work/${p.id}/`)];
+  const urls = ['/', '/resume/', LATEX_VIEWER, ...portfolioAll.map((p) => `/work/${p.id}/`)];
   const today = new Date().toISOString().slice(0, 10);
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -1061,6 +1063,7 @@ const outputs = {
   'sitemap.xml': sitemap(),
   'robots.txt': `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`,
   'site.webmanifest': JSON.stringify({ name: 'Sahaj Saliya', short_name: 'Sahaj', start_url: '/', display: 'standalone', background_color: '#171715', theme_color: '#171715', icons: [{ src: '/assets/brand/icon-192.png?v=4', sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: '/assets/brand/icon-512.png?v=4', sizes: '512x512', type: 'image/png', purpose: 'any' }, { src: '/assets/brand/icon-maskable-512.png?v=4', sizes: '512x512', type: 'image/png', purpose: 'maskable' }] }, null, 2) + '\n',
+  'resume/latex/index.html': renderLatexViewer(SITE),
   'resume/index.html': renderResume({ profile, projects, products, gwr, harvard, site: SITE }),
   'blog/index.html': blogRedirect(),
   'data/fit.json': fitData(),

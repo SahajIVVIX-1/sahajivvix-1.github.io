@@ -14,6 +14,7 @@ import { initFooter } from './footer.js';
 import { initBrand } from './brand.js';
 import { checkOrigin } from './origin.js';
 import { initResume } from './resume.js';
+import { initLatexPdf } from './latex-pdf.js';
 import { initContext } from './context.js';
 
 export const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -73,6 +74,7 @@ await pause();
 initHeader();
 try { initMenu(); } catch (e) { console.error('menu', e); }
 initResume();
+initLatexPdf();
 initContext({ reducedMotion });
 initAnchors();
 initTransitions();
