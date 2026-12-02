@@ -110,21 +110,304 @@
       <section class="cs-block cs-wide"><h2 class="cs-h mono">Results</h2><ul class="specs cs-specs"><li><span class="sp-k">Improvement over doing nothing</span><span class="sp-v">+0.917 on hard-clean</span></li><li><span class="sp-k">Invalid-action rate (PPO)</span><span class="sp-v">0.0%</span></li><li><span class="sp-k">Llama 3.1 8B zero-shot</span><span class="sp-v">0.838 on hard-clean</span></li><li><span class="sp-k">Rule-based baseline</span><span class="sp-v">0.968 on hard-clean</span></li></ul></section>
       <section class="cs-block cs-wide cs-limits"><h2 class="cs-h mono">Limits, stated plainly</h2><p>The data is synthetic, and Q is only a proxy for quality, which is why a separate grader exists.</p></section>
       <section class="cs-block"><h2 class="cs-h mono">Stack</h2><ul class="stack"><li>OpenEnv</li><li>Stable-Baselines3 PPO</li><li>Llama 3.1 8B</li><li>Pydantic</li><li>FastAPI</li><li>Docker</li><li>HF Spaces</li></ul></section>
-      <section class="cs-block"><h2 class="cs-h mono">Team</h2><p>With Chetan Gadhiya and Hil Kalathiya</p><p class="muted mono cs-gh">Python · ★ 0 · updated 2026-10-17</p></section>
+      <section class="cs-block"><h2 class="cs-h mono">Team</h2><p>With Chetan Gadhiya and Hil Kalathiya</p><p class="muted mono cs-gh">Python · ★ 1 · updated 2026-12-01</p></section>
     </div>
     <section class="cs-readme" aria-labelledby="cs-rm">
       <h2 id="cs-rm" class="cs-h mono">The full write-up <span class="muted">· from the project's README on GitHub, refreshed hourly · figures are on <a href="https://github.com/SahajIVVIX-1/open-env-nuclei#readme" rel="noopener">GitHub</a></span></h2>
-      <div class="cs-md"><p>An <a href="https://github.com/meta-pytorch/OpenEnv" rel="noopener">OpenEnv</a> environment where an agent cleans a dirty pandas table one
-action at a time, plus baselines, a benchmark, an LLM agent and a Gradio demo.</p>
+      <div class="cs-md"><p><strong>Upload a messy table, get back a clean, feature-engineered dataset, plus the pipeline that made it.</strong></p>
+<p>FeatureForge profiles tabular data (CSV, TSV, Excel, Parquet, JSON), finds quality problems and target leaks, cleans
+the data, engineers features, and saves everything as a reproducible recipe that can be re-applied to new data. It
+ships as a Python library, a web dashboard, a REST API and a CLI. The project also contains the
+<a href="https://github.com/SahajIVVIX-1/open-env-nuclei#the-openenv-data-cleaning-environment" rel="noopener">OpenEnv data-cleaning environment</a> (with RL, LLM and rule-based agents) that
+it grew out of, which is used as an independent benchmark for the cleaning part.</p>
 <ul>
-<li><strong>Reproducible:</strong> every episode is <code>(task_id, seed)</code> -&gt; the same dirty table, with a hidden clean ground truth.</li>
-<li><strong>Honest scoring:</strong> the training-style <em>reward</em> and the final <em>grader score</em> are separate things (see below).</li>
-<li><strong>Agents included:</strong> do-nothing, random, a rule-based heuristic, a trained RL agent (PPO), and a zero-shot LLM agent (Llama 3.1 8B through the Hugging Face router). The RL agent is trained with PPO on held-out seeds and runs via lightweight pure-NumPy inference with zero PyTorch dependencies at runtime.</li>
+<li><strong>One click or full control.</strong> Auto mode builds a recipe from the data; every step is a plain, editable YAML entry.</li>
+<li><strong>Leakage-safe by construction.</strong> Every statistic is learned with <code>fit</code> on training data and replayed with
+<code>transform</code>; target encoding is out-of-fold; the train/test split keeps duplicates and groups on one side; columns
+that leak the target are flagged, and a leak policy (<code>auto</code> / <code>drop</code> / <code>warn</code>) decides what to drop.</li>
+<li><strong>Reproducible artifacts.</strong> <code>recipe.yaml</code> + <code>pipeline.joblib</code> + <code>metadata.json</code>, an HTML quality report and a
+dataset card (Datasheets for Datasets) for every run.</li>
+<li><strong>Research-based.</strong> Each technique is tied to its paper in <a href="https://github.com/SahajIVVIX-1/open-env-nuclei/blob/HEAD/docs/RESEARCH.md" rel="noopener">docs/RESEARCH.md</a>; every source is
+listed in <a href="https://github.com/SahajIVVIX-1/open-env-nuclei/blob/HEAD/docs/references/INDEX.md" rel="noopener">docs/references/INDEX.md</a>. The PDF and web-page copies are local only (not in
+this repository); <code>python scripts/fetch_references.py</code> downloads them into <code>docs/references/</code>.</li>
 </ul>
+<h2>What it does</h2>
+<div class="cs-table" tabindex="0" role="region" aria-label="Table 1 (scrolls sideways on small screens)"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Capabilities</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Read</strong></td>
+<td>CSV / TSV (delimiter + encoding detection), Excel <code>.xlsx</code>, Parquet, JSON, JSON Lines, Feather; size limit, clear errors</td>
+</tr>
+<tr>
+<td><strong>Understand</strong></td>
+<td>semantic type inference (numeric, categorical, datetime, text, ID, boolean, constant), even when numbers/dates are stored as text</td>
+</tr>
+<tr>
+<td><strong>Profile</strong></td>
+<td>missingness, duplicates, cardinality, skew, IQR outliers, correlations, placeholders (<code>N/A</code>, <code>-</code>, <code>?</code>), case/spacing variants, class imbalance, target association (normalised MI), <strong>leak detection</strong> (column equal to / determining the target, ID columns), drift between two tables (PSI + KS test), 0-100 quality score; sampling for large files</td>
+</tr>
+<tr>
+<td><strong>Clean</strong></td>
+<td>drop unusable columns, string normalisation + variant merging, type fixing (<code>&quot;$1,250.00&quot;</code>, <code>&quot;45%&quot;</code>, mixed date formats, yes/no), deduplication, imputation (median / mean / KNN / iterative-MICE / constant) with missing-indicator flags, outliers (IQR, MAD, z-score, quantile winsorising, explicit bounds, Isolation Forest)</td>
+</tr>
+<tr>
+<td><strong>Engineer</strong></td>
+<td>datetime parts + cyclical sin/cos + elapsed time, log1p / Yeo-Johnson / quantile bins, scaling, pairwise interactions, group aggregations (DFS-style), text statistics + TF-IDF (+SVD), one-hot (top-k + other), frequency, ordinal, smoothed out-of-fold / ordered target encoding</td>
+</tr>
+<tr>
+<td><strong>Select</strong></td>
+<td>variance filter, correlation pruning (keeps the more informative column), mutual-information selection, OpenFE-style candidate generation (MI screen + residual boosting)</td>
+</tr>
+<tr>
+<td><strong>Ship</strong></td>
+<td>engineered dataset (CSV + Parquet), test split output, fitted pipeline, recipe, HTML report, dataset card, run summary, one zip bundle</td>
+</tr>
+</tbody></table></div>
+<p>20 pipeline steps in total: <code>fe steps</code> lists them with their parameters.</p>
+<h2>Architecture</h2>
+<pre tabindex="0"><code>flowchart LR
+    subgraph IN[Interfaces]
+      UI[Gradio dashboard /ui]
+      API[FastAPI REST /v1]
+      CLI[CLI: fe]
+      LIB[Python API]
+    end
+    UI &amp; API &amp; CLI --&gt; SVC[service.run_job]
+    LIB --&gt; PIPE
+    SVC --&gt; IO[io: read_table] --&gt; PROF[profile: types, quality, leaks, drift]
+    PROF --&gt; AUTO[auto_recipe] --&gt; REC[(recipe.yaml)]
+    REC --&gt; PIPE[Pipeline: fit on train / transform new data]
+    SVC --&gt; SPLIT[leakage_safe_split] --&gt; PIPE
+    PIPE --&gt; STEPS[20 steps: clean, feature, encode, select]
+    PIPE --&gt; ART[(pipeline.joblib + metadata.json)]
+    SVC --&gt; OUT[(data.csv / data.parquet, report.html, datacard.md, bundle.zip)]
+    PIPE -. same grader .-&gt; ENV[OpenEnv environment benchmark]
+</code></pre>
+<p><code>featureforge/</code> is a pure library (no UI imports); the dashboard, API and CLI are thin layers over
+<code>featureforge.service.run_job</code>.</p>
+<h2>Quick start (Windows PowerShell)</h2>
+<p>Python 3.10+ is required.</p>
+<pre tabindex="0"><code>git clone https://github.com/chetangadhiya5062/open-env-nuclei.git
+cd open-env-nuclei
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -e &quot;.[app]&quot;        # the product; &quot;.[dev]&quot; also installs tests, lint and RL training tools
+</code></pre>
+<p>In Command Prompt (cmd) activate with <code>.venv\Scripts\activate.bat</code> instead of <code>Activate.ps1</code>. The core install
+(<code>pip install -e .</code>, also what the Hugging Face Space uses) is only the environment; the product needs <code>[app]</code>.</p>
+<p><strong>Dashboard + API</strong> (open <a href="http://localhost:8000/ui" rel="noopener">http://localhost:8000/ui</a>, API docs at <a href="http://localhost:8000/docs" rel="noopener">http://localhost:8000/docs</a>):</p>
+<pre tabindex="0"><code>fe serve --port 8000
+</code></pre>
+<p>Tabs: <strong>1 Data</strong> (upload or load a sample, choose the target, or press <em>One-click auto</em>) → <strong>2 Profile</strong> (quality score,
+findings, charts, per-column detail, HTML report) → <strong>3 Pipeline</strong> (generate a clean / standard / full recipe, untick
+or edit steps, optional leakage-safe split, run, step report, before/after per column) → <strong>4 Export</strong> (dataset,
+pipeline, recipe, report, dataset card, zip) → <strong>5 Apply</strong> (run the fitted pipeline on new data, with drift check).</p>
+<p><strong>CLI:</strong></p>
+<pre tabindex="0"><code>fe sample churn --rows 5000 --out churn.csv                       # a messy demo table
+fe profile churn.csv --target churned --out report.html            # quality report
+fe auto churn.csv --target churned --level standard --out recipe.yaml
+fe run churn.csv --recipe recipe.yaml --out-dir out                # or without --recipe: auto mode
+fe run churn.csv --target churned --test-size 0.2 --out-dir out    # leakage-safe split, fit on train only
+fe run churn.csv --target churned --leak-policy warn               # keep possible leaks, only report them
+fe transform new_customers.csv --pipeline out/pipeline --out new_features.parquet
+fe drift churn.csv new_customers.csv
+</code></pre>
+<p><strong>Python:</strong></p>
+<pre tabindex="0"><code>from featureforge import Pipeline, auto_recipe, profile, read_table
+
+df = read_table(&quot;churn.csv&quot;)
+report = profile(df, target=&quot;churned&quot;)  # dict: dataset, columns, warnings, quality_score, ...
+pipe = Pipeline(auto_recipe(df, target=&quot;churned&quot;, level=&quot;standard&quot;))
+features = pipe.fit_transform(df)
+pipe.save(&quot;artifacts/churn&quot;)  # recipe.yaml + pipeline.joblib + metadata.json
+new = Pipeline.load(&quot;artifacts/churn&quot;).transform(read_table(&quot;new_customers.csv&quot;))
+</code></pre>
+<p><strong>REST API:</strong></p>
+<pre tabindex="0"><code>curl.exe -F &quot;file=@churn.csv&quot; -F &quot;target=churned&quot; -F &quot;test_size=0.2&quot; http://localhost:8000/v1/runs
+curl.exe -o data.parquet http://localhost:8000/v1/runs/&lt;run_id&gt;/files/data.parquet
+curl.exe -F &quot;file=@new_customers.csv&quot; -o out.csv http://localhost:8000/v1/runs/&lt;run_id&gt;/transform
+</code></pre>
+<div class="cs-table" tabindex="0" role="region" aria-label="Table 2 (scrolls sideways on small screens)"><table>
+<thead>
+<tr>
+<th>Endpoint</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>GET /health</code>, <code>GET /v1/info</code>, <code>GET /v1/steps</code></td>
+<td>liveness, limits/formats, step catalog with JSON schemas</td>
+</tr>
+<tr>
+<td><code>POST /v1/profile</code></td>
+<td>profile an upload</td>
+</tr>
+<tr>
+<td><code>POST /v1/recipes/auto</code>, <code>POST /v1/recipes/validate</code></td>
+<td>generate / validate a recipe</td>
+</tr>
+<tr>
+<td><code>POST /v1/runs</code></td>
+<td>full run (auto or given recipe, optional split); returns the summary</td>
+</tr>
+<tr>
+<td><code>GET /v1/runs</code>, <code>GET /v1/runs/{id}</code>, <code>GET /v1/runs/{id}/files/{name}</code></td>
+<td>list runs, summary, download artifacts</td>
+</tr>
+<tr>
+<td><code>POST /v1/runs/{id}/transform</code></td>
+<td>apply that run&#39;s fitted pipeline to new data</td>
+</tr>
+</tbody></table></div>
+<p><strong>Docker:</strong></p>
+<pre tabindex="0"><code>docker compose up --build          # FeatureForge on :8000 (/ui, /docs) and the OpenEnv environment on :7860
+</code></pre>
+<h3>Recipes</h3>
+<pre tabindex="0"><code>version: 1
+name: churn-prep
+target: churned
+task: auto                 # auto | classification | regression | none
+id_columns: [customer_id]  # kept, never used as features
+type_overrides: {zip_code: categorical}
+steps:
+  - step: drop_columns
+    params: {columns: [cancellation_reason]}
+  - step: normalize_strings
+  - step: fix_types
+  - step: deduplicate        # train-only: never removes rows from new data
+  - step: impute
+    params: {numeric_strategy: knn, add_indicator: true}
+  - step: datetime_features
+  - step: target_encode
+    params: {columns: [city], smoothing: 10, scheme: oof}
+  - step: one_hot
+    params: {max_categories: 15}
+</code></pre>
+<h3>Settings</h3>
+<p>Environment variables (see <code>.env.example</code>): <code>FF_WORK_DIR</code>, <code>FF_MAX_UPLOAD_MB</code> (200), <code>FF_PROFILE_SAMPLE_ROWS</code> (50,000),
+<code>FF_MAX_FIT_ROWS</code> (20,000, cap for KNN/iterative imputation, Isolation Forest, MI and generation), <code>FF_PREVIEW_ROWS</code>,
+<code>FF_LOG_LEVEL</code>, <code>FF_RUN_TTL_HOURS</code>, <code>FF_API_KEY</code> (if set, <code>/v1</code> requires the <code>X-API-Key</code> header).</p>
+<h2>Measured results</h2>
+<p>Only numbers that were actually run are listed here.</p>
+<p><strong>FeatureForge cleaning on the environment&#39;s hidden ground truth.</strong> A one-shot generic recipe (normalise strings, fix
+types, deduplicate, clip to the declared valid ranges, impute), graded by the environment&#39;s own grader on the same
+held-out test seeds 0-9 as the agents below (<code>python scripts/eval_library_on_env.py --seeds 10</code>):</p>
+<div class="cs-table" tabindex="0" role="region" aria-label="Table 3 (scrolls sideways on small screens)"><table>
+<thead>
+<tr>
+<th></th>
+<th>easy-clean</th>
+<th>medium-clean</th>
+<th>hard-clean</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>do-nothing</td>
+<td>0.854</td>
+<td>0.795</td>
+<td>0.608</td>
+</tr>
+<tr>
+<td>FeatureForge (one shot, no agent loop)</td>
+<td>0.967 ± 0.005 (+0.774)</td>
+<td>0.960 ± 0.003 (+0.806)</td>
+<td>0.932 ± 0.004 (+0.826)</td>
+</tr>
+<tr>
+<td>rule-based agent (knows the category vocabulary)</td>
+<td>0.967 ± 0.006 (+0.774)</td>
+<td>0.960 ± 0.004 (+0.806)</td>
+<td>0.968 ± 0.003 (+0.918)</td>
+</tr>
+</tbody></table></div>
+<p>The library matches the hand-written agent on easy and medium. On hard it trails because it is not given the allowed
+category vocabulary, so aliases such as <code>NY -&gt; New York</code> stay unfixed (only case/spacing variants are merged).</p>
+<p><strong>Feature-engineering benefit on downstream models:</strong> not measured yet. The validation benchmark
+(<code>training/fe_benchmark.py</code>: 5-fold CV with the pipeline fitted inside every fold, plus an untouched holdout) is
+prepared for the GPU machine; see <a href="https://github.com/SahajIVVIX-1/open-env-nuclei/blob/HEAD/training/GPU_RUNBOOK.md" rel="noopener">training/GPU_RUNBOOK.md</a>.</p>
+<p><strong>Quality:</strong> 192 pytest tests (library, steps, leakage checks, API, CLI, dashboard handlers, training prep, environment),
+ruff lint + format clean, CI on Python 3.10-3.12 with Docker builds and a CPU smoke run of every training script.</p>
+<h2>Research basis</h2>
+<p>Short version (details, and what was deliberately left out, in <a href="https://github.com/SahajIVVIX-1/open-env-nuclei/blob/HEAD/docs/RESEARCH.md" rel="noopener">docs/RESEARCH.md</a>):</p>
+<div class="cs-table" tabindex="0" role="region" aria-label="Table 4 (scrolls sideways on small screens)"><table>
+<thead>
+<tr>
+<th>Technique</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>group aggregations / transform primitives</td>
+<td>Deep Feature Synthesis (Kanter &amp; Veeramachaneni, 2015)</td>
+</tr>
+<tr>
+<td>candidate generation + residual boosting screen</td>
+<td>OpenFE (Zhang et al., ICML 2023)</td>
+</tr>
+<tr>
+<td>unary transforms, selection</td>
+<td>AutoFeat (Horn et al., 2019)</td>
+</tr>
+<tr>
+<td>&quot;keep a feature only if validation improves&quot;</td>
+<td>CAAFE (Hollmann et al., NeurIPS 2023)</td>
+</tr>
+<tr>
+<td>smoothed target encoding; out-of-fold / ordered statistics</td>
+<td>Micci-Barreca (2001); CatBoost (Prokhorenkova et al., 2018)</td>
+</tr>
+<tr>
+<td>iterative (MICE) / KNN imputation, missing indicators</td>
+<td>van Buuren (2011); Troyanskaya et al. (2001); Le Morvan et al. (2021)</td>
+</tr>
+<tr>
+<td>Isolation Forest, IQR, MAD outliers</td>
+<td>Liu et al. (2008); Tukey (1977); Iglewicz &amp; Hoaglin (1993)</td>
+</tr>
+<tr>
+<td>schema validation, drift (PSI, KS)</td>
+<td>Breck et al., MLSys 2019 (TFDV); Siddiqi (2006)</td>
+</tr>
+<tr>
+<td>leakage checks and leakage-safe splits</td>
+<td>Kaufman et al. (2012); Kapoor &amp; Narayanan (2023)</td>
+</tr>
+<tr>
+<td>dataset cards</td>
+<td>Datasheets for Datasets (Gebru et al., 2021)</td>
+</tr>
+<tr>
+<td>typed operations for LLM cleaning agents</td>
+<td>AutoDCWorkflow (2024), CleanAgent (2024), Bendinelli et al. (2025)</td>
+</tr>
+</tbody></table></div>
+<h2>GPU training (prepared, not yet run)</h2>
+<p><a href="https://github.com/SahajIVVIX-1/open-env-nuclei/blob/HEAD/training/" rel="noopener"><code>training/</code></a> holds everything needed to train on a GPU machine. <strong>No training, tuning or validation has
+been run;</strong> every script was only smoke-tested for 1-2 steps on CPU (<code>training/smoke_test.ps1</code>).</p>
+<ul>
+<li><strong>Datasets (committed, deterministic, checksummed in <code>training/datasets/manifest.json</code>):</strong> 14,398 SFT examples
+(train) + 722 (validation) built from expert trajectories, including recovery from random actions; 4,000 + 300 GRPO
+prompt states that the reward function can replay exactly; six messy tabular tables for the FE benchmark.</li>
+<li><strong>Scripts + YAML configs:</strong> PPO (<code>train_ppo</code>) and its Optuna search (<code>tune_ppo</code>), LoRA SFT of a small instruct LLM
+with TRL (<code>train_sft</code>, <code>tune_sft</code>), GRPO with the environment as the reward (<code>train_grpo</code>), evaluation on the
+held-out test seeds (<code>evaluate_llm</code>, <code>evaluate_ppo</code>), and the feature-engineering validation benchmark
+(<code>fe_benchmark</code>).</li>
+<li><strong>Step-by-step commands:</strong> <a href="https://github.com/SahajIVVIX-1/open-env-nuclei/blob/HEAD/training/GPU_RUNBOOK.md" rel="noopener">training/GPU_RUNBOOK.md</a>. Pinned versions:
+<a href="https://github.com/SahajIVVIX-1/open-env-nuclei/blob/HEAD/training/requirements-gpu.txt" rel="noopener">training/requirements-gpu.txt</a>.</li>
+</ul>
+<h2>The OpenEnv data-cleaning environment</h2>
+<p>An <a href="https://github.com/meta-pytorch/OpenEnv" rel="noopener">OpenEnv</a> environment where an agent cleans a dirty pandas table one action
+at a time. Every episode is <code>(task_id, seed)</code> → the same dirty table, with a hidden clean ground truth; the
+training-style reward and the final grader score are separate.</p>
 <blockquote>
-<p>The Hugging Face Space demo runs at <a href="https://chetangadhiya017-data-cleaning-env.hf.space" rel="noopener">chetangadhiya017-data-cleaning-env.hf.space</a>. To redeploy the latest code, see <a href="https://github.com/SahajIVVIX-1/open-env-nuclei#deploy-to-hugging-face-spaces" rel="noopener">Deploy</a>.</p>
+<p>The Hugging Face Space demo runs at <a href="https://chetangadhiya017-data-cleaning-env.hf.space" rel="noopener">chetangadhiya017-data-cleaning-env.hf.space</a>
+(it hosts the environment and its demo, not the FeatureForge product).</p>
 </blockquote>
-<h2>How it works</h2>
 <pre tabindex="0"><code>flowchart LR
     A[Agent&lt;br/&gt;rule-based / random / RL / LLM] -- action JSON --&gt; S
     subgraph S[OpenEnv server  FastAPI + WebSocket]
@@ -136,9 +419,7 @@ action at a time, plus baselines, a benchmark, an LLM agent and a Gradio demo.</
     S -- observation + reward --&gt; A
     GR -. final_score only when done .-&gt; A
 </code></pre>
-<p>Episode: <code>reset(task_id, seed)</code> -&gt; repeat <code>step(action)</code> -&gt; <code>finish</code> (or the step budget runs out).</p>
-<h3>Tasks</h3>
-<div class="cs-table" tabindex="0" role="region" aria-label="Table 1 (scrolls sideways on small screens)"><table>
+<div class="cs-table" tabindex="0" role="region" aria-label="Table 5 (scrolls sideways on small screens)"><table>
 <thead>
 <tr>
 <th>Task</th>
@@ -163,92 +444,18 @@ action at a time, plus baselines, a benchmark, an LLM agent and a Gradio demo.</
 <td><code>hard-clean</code></td>
 <td>100 (+duplicates)</td>
 <td>45</td>
-<td>all of the above plus inconsistent categories (<code>NY</code>, <code>new york</code>, <code>New York </code>), numbers stored as text (<code>&quot;25&quot;</code>), <code>N/A</code> placeholders, impossible values (age 999), mixed date formats, stray whitespace</td>
+<td>all of the above plus inconsistent categories (<code>NY</code>, <code>new york</code>, <code>New York </code>), numbers stored as text, <code>N/A</code> placeholders, impossible values (age 999), mixed date formats, stray whitespace</td>
 </tr>
 </tbody></table></div>
-<p>The table is a synthetic customers table: <code>customer_id, name, age, city, signup_date, plan, monthly_spend</code>.</p>
-<h3>Actions</h3>
-<div class="cs-table" tabindex="0" role="region" aria-label="Table 2 (scrolls sideways on small screens)"><table>
-<thead>
-<tr>
-<th><code>action_type</code></th>
-<th>Fields</th>
-<th>Effect</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>fill_missing</code></td>
-<td><code>column_name</code>, <code>strategy</code> (<code>mean</code>/<code>median</code>/<code>mode</code>/<code>constant</code>), <code>value</code> (constant only)</td>
-<td>fill nulls</td>
-</tr>
-<tr>
-<td><code>drop_duplicates</code></td>
-<td>-</td>
-<td>remove exact duplicate rows</td>
-</tr>
-<tr>
-<td><code>standardize_categories</code></td>
-<td><code>column_name</code>, optional <code>mapping</code></td>
-<td>fix case/spacing; map aliases like <code>NY -&gt; New York</code></td>
-</tr>
-<tr>
-<td><code>cast_type</code></td>
-<td><code>column_name</code>, <code>target_type</code> (<code>int</code>/<code>float</code>/<code>str</code>)</td>
-<td>convert text to numbers (placeholders become nulls)</td>
-</tr>
-<tr>
-<td><code>strip_whitespace</code></td>
-<td>optional <code>column_name</code></td>
-<td>trim and collapse spaces</td>
-</tr>
-<tr>
-<td><code>fix_dates</code></td>
-<td><code>column_name</code></td>
-<td>normalise mixed formats to <code>YYYY-MM-DD</code></td>
-</tr>
-<tr>
-<td><code>clip_outliers</code></td>
-<td><code>column_name</code></td>
-<td>clip to the column&#39;s valid range</td>
-</tr>
-<tr>
-<td><code>drop_rows_with_missing</code></td>
-<td>optional <code>column_name</code></td>
-<td>drop rows with nulls (penalised: loses data)</td>
-</tr>
-<tr>
-<td><code>finish</code></td>
-<td>-</td>
-<td>end the episode</td>
-</tr>
-</tbody></table></div>
-<p>Invalid actions (unknown column, <code>mean</code> on text, a string constant in a numeric column, ...) are <strong>not applied</strong>; the
-agent receives an explanation in <code>last_error</code> and a small penalty.</p>
-<h3>Observation</h3>
-<p><code>task_id, seed, row_count, duplicate_count, total_missing, step_count, steps_remaining, quality_score, total_reward, invalid_action_count, last_action, last_action_ok, last_message, last_error, data_sample</code> (first 5 rows) and one
-<strong>column profile</strong> per column: <code>dtype, expected_type, missing, unique, sample_values, issues</code> (e.g.
-<code>{&quot;missing&quot;: 5, &quot;whitespace&quot;: 3}</code>), <code>allowed_values</code>, <code>bad_values</code>, <code>valid_range</code>. The expected types, allowed
-category values and valid ranges are part of the task description, like constraints in a database schema.
-<code>final_score</code> and <code>score_breakdown</code> are <code>null</code> until the episode is over.</p>
-<h3>Reward</h3>
-<p><code>Q</code> is an observable quality score: <code>Q = 1 - (schema violations + duplicate_rows * n_columns) / (initial_rows * n_columns)</code>.</p>
-<pre tabindex="0"><code>reward = 10 * (Q_now - Q_before)          progress (potential-based shaping)
-       - 0.02                             every step
-       - 0.05  if the action changed nothing
-       - 0.10  if the action was invalid
-       - 0.30  per ground-truth row destroyed
-       + on `finish` only: +1.0 if Q = 1, otherwise -2.0 * (1 - Q)
-</code></pre>
-<p>The progress terms add up to <code>10 * (Q_end - Q_start)</code>, so repeating actions or going in circles cannot earn reward
-(there is a test for this). <code>observation.reward</code> is the reward of the last step only; <code>total_reward</code> is the sum.</p>
-<h3>Grader (separate from the reward)</h3>
-<p><code>score = 0.6 * cell_accuracy + 0.2 * row_fidelity + 0.2 * schema_score</code>, in [0, 1], computed against the hidden
-ground truth and revealed only in the final observation. Numeric cells earn partial credit by closeness (an imputed
-value is never exactly right); a table identical to the ground truth scores exactly 1.0. Because imputation is
-approximate, the best realistic score is below 1.0 even when <code>Q</code> reaches 1.0.</p>
-<h2>Benchmark</h2>
-<p>Mean grader score ± std and normalized improvement over 10 held-out test seeds (seeds 0–9) per task, in-process, from <code>python benchmark.py</code> (raw per-episode data in <a href="https://github.com/SahajIVVIX-1/open-env-nuclei/blob/HEAD/docs/benchmarks/" rel="noopener">docs/benchmarks/</a>):</p>
-<div class="cs-table" tabindex="0" role="region" aria-label="Table 3 (scrolls sideways on small screens)"><table>
+<p><strong>Actions:</strong> <code>fill_missing</code>, <code>drop_duplicates</code>, <code>standardize_categories</code>, <code>cast_type</code>, <code>strip_whitespace</code>, <code>fix_dates</code>,
+<code>clip_outliers</code>, <code>drop_rows_with_missing</code>, <code>finish</code>. Invalid actions are not applied; the agent gets the reason in
+<code>last_error</code> and a small penalty.</p>
+<p><strong>Reward:</strong> <code>10 * (Q_now - Q_before) - 0.02 per step - 0.05 no-op - 0.10 invalid - 0.30 per ground-truth row destroyed</code>, plus on <code>finish</code> <code>+1.0</code> if <code>Q = 1</code> else <code>-2.0 * (1 - Q)</code>. <code>Q</code> is an observable quality score; the shaping
+telescopes, so repeating actions cannot farm reward (there is a test for this).</p>
+<p><strong>Grader:</strong> <code>0.6 * cell_accuracy + 0.2 * row_fidelity + 0.2 * schema_score</code> against the hidden ground truth, revealed
+only at the end. <code>improvement = (score - do_nothing) / (1 - do_nothing)</code>.</p>
+<h3>Agent benchmark (test seeds 0-9, <code>python benchmark.py</code>)</h3>
+<div class="cs-table" tabindex="0" role="region" aria-label="Table 6 (scrolls sideways on small screens)"><table>
 <thead>
 <tr>
 <th>Agent</th>
@@ -259,7 +466,7 @@ approximate, the best realistic score is below 1.0 even when <code>Q</code> reac
 </tr>
 </thead>
 <tbody><tr>
-<td>do-nothing (finish immediately)</td>
+<td>do-nothing</td>
 <td>0.854 ± 0.000 (+0.000)</td>
 <td>0.795 ± 0.000 (+0.000)</td>
 <td>0.608 ± 0.000 (+0.000)</td>
@@ -273,113 +480,60 @@ approximate, the best realistic score is below 1.0 even when <code>Q</code> reac
 <td>27–31%</td>
 </tr>
 <tr>
-<td>rule-based (heuristic checklist)</td>
+<td>rule-based</td>
 <td><strong>0.967 ± 0.006 (+0.774)</strong></td>
 <td><strong>0.960 ± 0.004 (+0.806)</strong></td>
 <td><strong>0.968 ± 0.003 (+0.918)</strong></td>
 <td>0.0%</td>
 </tr>
 <tr>
-<td>rl-ppo (400k steps, greedy policy)</td>
+<td>rl-ppo (400k steps, CPU)</td>
 <td>0.964 ± 0.006 (+0.755)</td>
 <td><strong>0.960 ± 0.004 (+0.806)</strong></td>
 <td>0.967 ± 0.004 (+0.917)</td>
 <td>0.0%</td>
 </tr>
 <tr>
-<td>LLM (Llama 3.1 8B, zero-shot)</td>
+<td>LLM (Llama 3.1 8B, zero-shot, 5 seeds)</td>
 <td>0.956 ± 0.012 (+0.698)</td>
 <td>0.959 ± 0.005 (+0.799)</td>
 <td>0.838 ± 0.037 (+0.586)</td>
 <td>0.0–4.0%</td>
 </tr>
 </tbody></table></div>
-<blockquote>
-<p><strong>Normalized Improvement Metric:</strong> <code>improvement = (score - do_nothing_score) / (1 - do_nothing_score)</code> for the same task and seed. 1.0 = perfect restoration, 0.0 = no gain over leaving the dirty data untouched, negative = degraded data quality.</p>
-</blockquote>
-<blockquote>
-<p><strong>LLM Benchmark Notes:</strong> Evaluated with zero-shot <code>Llama 3.1 8B</code> over 5 seeds per task (raw episodes and traces in <a href="https://github.com/SahajIVVIX-1/open-env-nuclei/blob/HEAD/docs/benchmarks/llm_run/" rel="noopener">docs/benchmarks/llm_run/</a>). The LLM substantially improves upon random and do-nothing baselines (+0.70 to +0.80 improvement on easy and medium). On <code>hard-clean</code>, it achieves 0.838 score (+0.586 improvement), trailing the rule-based agent and trained PPO policy. Analysis of <code>trace.jsonl</code> shows why: the LLM frequently attempts date transformations using dictionary mappings inside <code>standardize_categories</code> instead of calling <code>fix_dates</code>, occasionally confuses allowed category values across different columns, and runs through its entire step budget without issuing an early <code>finish</code>.</p>
-</blockquote>
-<h3>RL Training &amp; Learning Curve</h3>
-<p>The RL agent was trained for 400,000 steps using Stable-Baselines3 PPO across 8 parallel environment workers (<code>SubprocVecEnv</code>), evaluated every 20,480 steps on held-out validation seeds 50–59, and benchmarked on held-out test seeds 0–9 (which were never exposed during training). Weights are saved as <code>models/ppo_policy.npz</code> (and metadata in <code>models/ppo_policy.json</code>).</p>
-<p><strong>Key learning insights:</strong></p>
-<ul>
-<li><strong>Zero invalid actions:</strong> The policy learned to never issue invalid actions across any task or test seed (0.0% invalid-action rate).</li>
-<li><strong>Matched heuristic performance:</strong> On <code>hard-clean</code>, PPO learned to reach <strong>0.967 ± 0.004 (+0.917 improvement)</strong>, virtually identical to the hand-crafted rule-based agent (<strong>0.968 ± 0.003 (+0.918 improvement)</strong>).</li>
-<li><strong>Proper operation sequencing:</strong> PPO learned to strip whitespace and standardise categories before handling missing values, avoided destructive row drops, and called <code>finish</code> once high quality was attained.</li>
-<li><strong>Lightweight deployment:</strong> The policy is exported to NumPy arrays and runs with zero PyTorch dependencies on CPU in the Space demo.</li>
-</ul>
-<h2>Quick start (Windows PowerShell)</h2>
-<p>Python 3.10+ is required.</p>
-<pre tabindex="0"><code>git clone https://github.com/chetangadhiya5062/open-env-nuclei.git
-cd open-env-nuclei
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -e &quot;.[dev]&quot;
-
-python -m data_cleaning_env.server.app      # server + demo on http://localhost:7860  (port from $env:PORT)
-</code></pre>
-<ul>
-<li>Demo UI: <a href="http://localhost:7860/demo" rel="noopener">http://localhost:7860/demo</a> - pick task, seed and agent and watch the steps and before/after tables.</li>
-<li>API docs: <a href="http://localhost:7860/docs" rel="noopener">http://localhost:7860/docs</a>.</li>
-</ul>
-<pre tabindex="0"><code>pytest                                       # 97 tests
-ruff check . ; ruff format --check .         # lint
-
+<p>The zero-shot LLM trails on <code>hard-clean</code> mostly by using the wrong operation for dates and not stopping early (see
+<code>docs/benchmarks/llm_run/trace.jsonl</code>); that is the motivation for the SFT + GRPO plan in <code>training/</code>. PPO details and
+the learning curve: <a href="https://github.com/SahajIVVIX-1/open-env-nuclei/blob/HEAD/docs/benchmarks/" rel="noopener">docs/benchmarks/</a> and <code>models/ppo_policy.json</code>.</p>
+<pre tabindex="0"><code>python -m data_cleaning_env.server.app      # environment server + demo on http://localhost:7860/demo
 python benchmark.py                          # do-nothing, random, rule-based, rl over 10 seeds
 $env:HF_TOKEN = &quot;hf_...&quot;                     # your token; never commit it (see .env.example)
-python inference.py --task hard-clean        # LLM agent against the running server, [START]/[STEP]/[END] output
-</code></pre>
-<p>Use the client from Python:</p>
-<pre tabindex="0"><code>from data_cleaning_env import DataCleaningAction, DataCleaningEnv
-
-with DataCleaningEnv(base_url=&quot;http://localhost:7860&quot;).sync() as env:
-    result = env.reset(task_id=&quot;medium-clean&quot;, seed=3)
-    result = env.step(DataCleaningAction(action_type=&quot;drop_duplicates&quot;))
-    print(result.reward, result.observation.quality_score)
-</code></pre>
-<blockquote>
-<p><code>/reset</code> and <code>/step</code> over plain HTTP are <strong>stateless</strong> (each call builds a fresh environment). Real multi-step
-episodes use the WebSocket client above (<code>/ws</code>).</p>
-</blockquote>
-<h3>Docker</h3>
-<pre tabindex="0"><code>docker build -t openenv-data-cleaning .
-docker run -p 7860:7860 openenv-data-cleaning
-</code></pre>
-<h3>Deploy to Hugging Face Spaces</h3>
-<p>The deployment script <a href="https://github.com/SahajIVVIX-1/open-env-nuclei/blob/HEAD/scripts/deploy_space.py" rel="noopener"><code>scripts/deploy_space.py</code></a> packages the environment, agents, and exported model weights without dev dependencies:</p>
-<pre tabindex="0"><code>python scripts/deploy_space.py --dry-run     # verify package contents
-# To deploy to https://huggingface.co/spaces/chetangadhiya017/data-cleaning-env:
-# Run &#39;hf auth login&#39; (paste write token), then:
-python scripts/deploy_space.py
+python inference.py --task hard-clean        # LLM agent against the running server
 </code></pre>
 <h2>Project layout</h2>
-<pre tabindex="0"><code>data_cleaning_env/   schema, models, client, actions, ui and server/ (datagen, quality, operations, grader, environment)
-agents/              base interface, random, do-nothing, rule-based, RL agent (numpy), LLM agent, episode runner
-models/              trained PPO policy weights (ppo_policy.npz) and training metadata
-benchmark.py         agents x tasks x seeds -&gt; markdown / CSV / chart
-train_rl.py          PPO training pipeline (8 parallel workers, validation evaluation, policy export)
-inference.py         LLM agent against a running server (hackathon-style logs)
-tests/               pytest suite (97 tests)
-docs/PHASE_NOTES.md  design notes and interview explanations
+<pre tabindex="0"><code>featureforge/        the product library: io, types, profile, steps/, pipeline, recipe, auto, split, report,
+                     datacard, service, cli, api, dashboard, samples, envbridge
+training/            GPU training prep: configs/, datasets/ (+ manifest), train/tune/evaluate scripts, GPU_RUNBOOK.md
+data_cleaning_env/   OpenEnv environment: schema, models, client, actions, ui, server/ (datagen, quality, ops, grader)
+agents/              do-nothing, random, rule-based, RL (numpy), LLM agents and the episode runner
+models/              trained PPO policy (v3)
+docker/, docker-compose.yml   product image + compose for product and environment
+scripts/             Space deploy, reference fetcher, library-on-environment evaluation
+docs/                RESEARCH.md, references/, PHASE_NOTES.md, benchmarks/
+tests/               pytest suite (192 tests)
 </code></pre>
-<h2>Roadmap</h2>
-<ul>
-<li> Train an RL policy (PPO with Stable-Baselines3, exported to NumPy for lightweight inference) and benchmark it against baselines.</li>
-<li> LLM benchmark numbers in the table above (Llama 3.1 8B evaluated across 5 seeds).</li>
-<li> A harder variant where the allowed vocabulary is not given to the agent.</li>
-<li> More schemas / real CSV datasets.</li>
-</ul>
 <h2>Limitations</h2>
 <ul>
-<li>The data is synthetic; results do not transfer to real data automatically.</li>
-<li><code>Q</code> is a proxy for quality: an agent can raise <code>Q</code> with a bad imputation (e.g. a constant). The grader exists to
-catch such gaps.</li>
-<li>Only one grader weighting and one noise model are implemented.</li>
-<li>Action-space engineering: the RL agent&#39;s <code>standardize_aliases:city</code> action is a macro that generates alias mappings using the rule-based heuristic, so the policy learns <em>when</em> to execute the transformation rather than discovering arbitrary character mappings from scratch.</li>
+<li>Type inference is heuristic: codes stored as numbers (zip codes, product IDs) need a <code>type_overrides</code> entry.</li>
+<li>Imputation is single imputation; indicator columns mark imputed cells.</li>
+<li>Leak policy <code>auto</code> (default) drops high-confidence target leaks and only warns about medium-confidence ones;
+check the &quot;Target leak check&quot; section of the report. Use <code>--leak-policy warn</code> to keep everything or <code>drop</code> to drop
+every flagged column.</li>
+<li>Pipelines are stored with joblib (pickle): only load artifacts you created. The API never loads uploaded pipelines.</li>
+<li>One server process stores runs on local disk (<code>FF_WORK_DIR</code>); multi-node deployments need shared storage.</li>
+<li>The environment&#39;s data is synthetic; its results do not transfer to real data automatically.</li>
 </ul>
 <h2>Contributors</h2>
-<div class="cs-table" tabindex="0" role="region" aria-label="Table 4 (scrolls sideways on small screens)"><table>
+<div class="cs-table" tabindex="0" role="region" aria-label="Table 7 (scrolls sideways on small screens)"><table>
   <tr>
     <td style="text-align:center">
       <a href="https://github.com/chetangadhiya5062" rel="noopener"><pre tabindex="0"><code>    &lt;br /&gt;
@@ -415,7 +569,7 @@ catch such gaps.</li>
 <footer class="site-foot" data-foot>
   <p class="foot-copy-line">© 2026 Sahaj Saliya</p>
   <nav class="foot-links" aria-label="Elsewhere"><a class="foot-link" href="https://github.com/SahajIVVIX-1" target="_blank" rel="me noopener" aria-label="GitHub (opens in a new tab)">GitHub</a><a class="foot-link" href="https://www.linkedin.com/in/sahajs59/" target="_blank" rel="me noopener" aria-label="LinkedIn (opens in a new tab)">LinkedIn</a><a class="foot-link" href="https://x.com/SahajS59" target="_blank" rel="me noopener" aria-label="X (opens in a new tab)">X</a><a class="foot-link" href="https://leetcode.com/u/sahajs59/" target="_blank" rel="me noopener" aria-label="LeetCode (opens in a new tab)">LeetCode</a><a class="foot-link" href="mailto:sahajs7959@gmail.com" aria-label="Email Sahaj Saliya">Email</a></nav>
-  <p class="foot-card mono">last forward pass <time datetime="2026-12-01T02:03:09.996Z" title="2026-12-01 02:03 UTC" data-foot-time>2026-12-01 02:03 UTC</time> <span data-foot-ago></span><span class="foot-build" data-build="cee92a0b4b81288baf2e06b12272ff60cb2781c2"> · build <a class="foot-link" href="https://github.com/SahajIVVIX-1/sahajivvix-1.github.io/commit/cee92a0b4b81288baf2e06b12272ff60cb2781c2" target="_blank" rel="noopener" aria-label="build cee92a0: source commit on GitHub (opens in a new tab)">cee92a0</a><span data-build-state aria-live="polite"></span></span><span data-session hidden> · ip <b></b> <button class="foot-i" type="button" aria-label="About the IP lookup" aria-describedby="ip-tip">i</button><span class="foot-tip" id="ip-tip" role="tooltip">No IP lookup, no cookies, no analytics: this site loads only its own files and makes no third-party requests.</span></span></p>
+  <p class="foot-card mono">last forward pass <time datetime="2026-12-02T10:53:14.439Z" title="2026-12-02 10:53 UTC" data-foot-time>2026-12-02 10:53 UTC</time> <span data-foot-ago></span><span class="foot-build" data-build="7484c0145666a6648af42546d29929a8046dd66d"> · build <a class="foot-link" href="https://github.com/SahajIVVIX-1/sahajivvix-1.github.io/commit/7484c0145666a6648af42546d29929a8046dd66d" target="_blank" rel="noopener" aria-label="build 7484c01: source commit on GitHub (opens in a new tab)">7484c01</a><span data-build-state aria-live="polite"></span></span><span data-session hidden> · ip <b></b> <button class="foot-i" type="button" aria-label="About the IP lookup" aria-describedby="ip-tip">i</button><span class="foot-tip" id="ip-tip" role="tooltip">No IP lookup, no cookies, no analytics: this site loads only its own files and makes no third-party requests.</span></span></p>
   <span class="foot-btns"><button class="foot-top" type="button" data-plain-toggle aria-pressed="false" title="No loading screen, no animation">plain view</button>
   <button class="foot-top" type="button" data-to-top>↑ top</button></span>
 </footer>

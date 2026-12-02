@@ -1,30 +1,126 @@
 {
- "fetched_at": "2026-12-01T02:03:09.996Z",
+ "fetched_at": "2026-12-02T10:53:14.439Z",
  "user": {
   "login": "SahajIVVIX-1",
-  "public_repos": 21,
+  "public_repos": 22,
   "followers": 5,
   "bio": "AI/ML Engineer | Generative AI, LLMs, Agentic AI & AI Infrastructure | Building scalable, intelligent solutions through research and engineering.",
   "since": "2023-09-01T13:00:47Z"
  },
  "totals": {
-  "stars": 3,
-  "repos": 17
+  "stars": 16,
+  "repos": 16
  },
  "languages": {
-  "Python": 12345686,
-  "JavaScript": 1855124,
-  "HTML": 2384794,
-  "CSS": 321077,
-  "PowerShell": 11451,
-  "Shell": 9274,
+  "JavaScript": 1864204,
+  "HTML": 972472,
+  "CSS": 323313,
+  "PowerShell": 12645,
   "TypeScript": 366224,
-  "Batchfile": 8494,
-  "Dockerfile": 10639,
-  "Makefile": 827,
-  "TeX": 535408
+  "Shell": 10042,
+  "Python": 2445004,
+  "Batchfile": 11912,
+  "Dockerfile": 11762
  },
  "repos": [
+  {
+   "name": "SentinelProxy-Suite",
+   "description": "Built with an architecture prepared for Artificial Intelligence (AI) and Machine Learning (ML) pipelines, it features dynamic ad-blocking, malicious domain filtering (powered by predictive SQLite3 database blocklists), automatic system proxy mapping.",
+   "url": "https://github.com/SahajIVVIX-1/SentinelProxy-Suite",
+   "language": "JavaScript",
+   "stars": 1,
+   "forks": 1,
+   "topics": [],
+   "fork": false,
+   "created_at": "2026-02-20T14:48:24Z",
+   "pushed_at": "2026-12-02T10:45:20Z"
+  },
+  {
+   "name": "blogs",
+   "description": "Sahaj Saliya's notebook: 15-phase study guides, research-paper digests and AI release notes, with sources, maths and runnable code. blog.sahaj.si",
+   "url": "https://github.com/SahajIVVIX-1/blogs",
+   "language": "JavaScript",
+   "stars": 1,
+   "forks": 0,
+   "topics": [],
+   "fork": false,
+   "created_at": "2026-10-29T17:44:16Z",
+   "pushed_at": "2026-12-02T07:19:00Z"
+  },
+  {
+   "name": "sahajivvix-1.github.io",
+   "description": "Portfolio of Sahaj Saliya, an AI engineer. Chatbot, embedding map and attention views that run real models in the browser. Original: info.sahaj.si",
+   "url": "https://github.com/SahajIVVIX-1/sahajivvix-1.github.io",
+   "language": "JavaScript",
+   "stars": 1,
+   "forks": 0,
+   "topics": [
+    "clock",
+    "javascript",
+    "timer"
+   ],
+   "fork": false,
+   "created_at": "2026-04-25T07:43:48Z",
+   "pushed_at": "2026-12-02T07:18:53Z"
+  },
+  {
+   "name": "Smaran-Studio",
+   "description": "Smaran Studio: gentle reminders and everyday PC routines for Windows. Downloads and website.",
+   "url": "https://github.com/SahajIVVIX-1/Smaran-Studio",
+   "language": "JavaScript",
+   "stars": 1,
+   "forks": 0,
+   "topics": [
+    "electron",
+    "productivity",
+    "reminders",
+    "windows"
+   ],
+   "fork": false,
+   "created_at": "2026-11-22T16:43:52Z",
+   "pushed_at": "2026-12-02T07:10:36Z"
+  },
+  {
+   "name": "Sleep-Consolidating-LLM",
+   "description": "A 0.5B language model that learns new facts by day (in a notebook) and consolidates them at night by dreaming varied practice data into a QLoRA adapter. Dream-diversity regulariser, replay and a KL penalty to the base model limit forgetting. Runs on a 4 GB laptop GPU.",
+   "url": "https://github.com/SahajIVVIX-1/Sleep-Consolidating-LLM",
+   "language": "Python",
+   "stars": 1,
+   "forks": 0,
+   "topics": [
+    "bitsandbytes",
+    "catastrophic-forgetting",
+    "continual-learning",
+    "experience-replay",
+    "llm",
+    "lora",
+    "memory-consolidation",
+    "model-collapse",
+    "peft",
+    "pytorch",
+    "qlora",
+    "qwen",
+    "self-improvement",
+    "small-language-models",
+    "synthetic-data",
+    "transformers"
+   ],
+   "fork": false,
+   "created_at": "2026-11-23T19:14:18Z",
+   "pushed_at": "2026-12-02T06:58:08Z"
+  },
+  {
+   "name": "open-env-nuclei",
+   "description": "Intelligent data cleaning system using Reinforcement Learning and LLMs (OpenEnv) to optimize datasets with context-aware decisions.",
+   "url": "https://github.com/SahajIVVIX-1/open-env-nuclei",
+   "language": "Python",
+   "stars": 1,
+   "forks": 0,
+   "topics": [],
+   "fork": true,
+   "created_at": "2026-04-23T17:11:40Z",
+   "pushed_at": "2026-12-01T21:39:35Z"
+  },
   {
    "name": "SahajIVVIX-1",
    "description": "AI Engineer | Deep Learning • RL • Computer Vision Turning data into intelligent systems.",
@@ -38,75 +134,11 @@
    "pushed_at": "2026-12-01T01:17:38Z"
   },
   {
-   "name": "SentinelProxy-Suite",
-   "description": "Built with an architecture prepared for Artificial Intelligence (AI) and Machine Learning (ML) pipelines, it features dynamic ad-blocking, malicious domain filtering (powered by predictive SQLite3 database blocklists), automatic system proxy mapping.",
-   "url": "https://github.com/SahajIVVIX-1/SentinelProxy-Suite",
-   "language": "JavaScript",
-   "stars": 1,
-   "forks": 1,
-   "topics": [],
-   "fork": false,
-   "created_at": "2026-02-20T14:48:24Z",
-   "pushed_at": "2026-11-30T20:35:04Z"
-  },
-  {
-   "name": "sahajivvix-1.github.io",
-   "description": "The source of Sahaj Saliya's portfolio. The original site is info.sahaj.si. Any other address showing this design or content is a copy.",
-   "url": "https://github.com/SahajIVVIX-1/sahajivvix-1.github.io",
-   "language": "JavaScript",
-   "stars": 1,
-   "forks": 0,
-   "topics": [
-    "clock",
-    "javascript",
-    "timer"
-   ],
-   "fork": false,
-   "created_at": "2026-04-25T07:43:48Z",
-   "pushed_at": "2026-11-30T18:42:07Z"
-  },
-  {
-   "name": "blogs",
-   "description": "",
-   "url": "https://github.com/SahajIVVIX-1/blogs",
-   "language": "JavaScript",
-   "stars": 0,
-   "forks": 0,
-   "topics": [],
-   "fork": false,
-   "created_at": "2026-10-29T17:44:16Z",
-   "pushed_at": "2026-11-27T04:21:33Z"
-  },
-  {
-   "name": "Smaran-Studio",
-   "description": "",
-   "url": "https://github.com/SahajIVVIX-1/Smaran-Studio",
-   "language": "JavaScript",
-   "stars": 0,
-   "forks": 0,
-   "topics": [],
-   "fork": false,
-   "created_at": "2026-11-22T16:43:52Z",
-   "pushed_at": "2026-11-26T16:01:39Z"
-  },
-  {
-   "name": "Sleep-Consolidating-LLM",
-   "description": "",
-   "url": "https://github.com/SahajIVVIX-1/Sleep-Consolidating-LLM",
-   "language": "Python",
-   "stars": 0,
-   "forks": 0,
-   "topics": [],
-   "fork": false,
-   "created_at": "2026-11-23T19:14:18Z",
-   "pushed_at": "2026-11-26T08:58:22Z"
-  },
-  {
    "name": "Reverse-Engineer",
    "description": "Reverse engineer anything with agents, from app behavior down to native binaries.",
    "url": "https://github.com/SahajIVVIX-1/Reverse-Engineer",
    "language": null,
-   "stars": 0,
+   "stars": 1,
    "forks": 0,
    "topics": [],
    "fork": true,
@@ -118,7 +150,7 @@
    "description": "It loads 2,944,814 real tweets into MongoDB, cleans them, adds sentiment, topics and keywords with lightweight NLP, pre-aggregates them with MongoDB aggregation pipelines, serves the results through a FastAPI REST API, and shows them in a React dashboard.",
    "url": "https://github.com/SahajIVVIX-1/BDA-Analytics",
    "language": "JavaScript",
-   "stars": 0,
+   "stars": 1,
    "forks": 1,
    "topics": [
     "fastapi",
@@ -135,10 +167,10 @@
   },
   {
    "name": "Crohn-Disease-Early-Prediction",
-   "description": "",
+   "description": "An AI/ML-based research project exploring early prediction of Crohn's disease using clinical data from the MIMIC-IV dataset, with a focus on predictive modeling, clinical risk assessment, and explainable AI.",
    "url": "https://github.com/SahajIVVIX-1/Crohn-Disease-Early-Prediction",
    "language": "Python",
-   "stars": 0,
+   "stars": 1,
    "forks": 0,
    "topics": [],
    "fork": true,
@@ -146,23 +178,11 @@
    "pushed_at": "2026-10-29T17:26:57Z"
   },
   {
-   "name": "open-env-nuclei",
-   "description": "Intelligent data cleaning system using Reinforcement Learning and LLMs (OpenEnv) to optimize datasets with context-aware decisions.",
-   "url": "https://github.com/SahajIVVIX-1/open-env-nuclei",
-   "language": "Python",
-   "stars": 0,
-   "forks": 0,
-   "topics": [],
-   "fork": true,
-   "created_at": "2026-04-23T17:11:40Z",
-   "pushed_at": "2026-10-17T09:55:19Z"
-  },
-  {
    "name": "NLP-Based-Search",
    "description": "NLP-Based Document Search Engine that lets users search a collection of documents using natural language and retrieves the most relevant results.",
    "url": "https://github.com/SahajIVVIX-1/NLP-Based-Search",
    "language": "Python",
-   "stars": 0,
+   "stars": 1,
    "forks": 0,
    "topics": [],
    "fork": false,
@@ -174,7 +194,7 @@
    "description": "A multi-agent AI research assistant that shows its sources and its failures. You ask a question; three CrewAI agents work in sequence and return a sourced report.",
    "url": "https://github.com/SahajIVVIX-1/AgentForge",
    "language": "Python",
-   "stars": 0,
+   "stars": 1,
    "forks": 0,
    "topics": [
     "agentic-ai",
@@ -192,7 +212,7 @@
    "description": "Enterprise Agentic RAG Orchestrator with LangGraph CRAG, CrossEncoder reranking, Qdrant ANN caching, two-tier API auth, and benchmarked RAGAS scores (0.81 faithfulness, 1.00 context precision).",
    "url": "https://github.com/SahajIVVIX-1/Multi-Agent-RAG",
    "language": "Python",
-   "stars": 0,
+   "stars": 1,
    "forks": 0,
    "topics": [
     "agentic-rag",
@@ -207,11 +227,23 @@
    "pushed_at": "2026-09-10T01:54:26Z"
   },
   {
+   "name": "TranscriptionVerify",
+   "description": "",
+   "url": "https://github.com/SahajIVVIX-1/TranscriptionVerify",
+   "language": "Python",
+   "stars": 1,
+   "forks": 0,
+   "topics": [],
+   "fork": false,
+   "created_at": "2026-09-08T14:08:02Z",
+   "pushed_at": "2026-09-08T16:10:22Z"
+  },
+  {
    "name": "LabX",
    "description": "",
    "url": "https://github.com/SahajIVVIX-1/LabX",
    "language": "Dockerfile",
-   "stars": 0,
+   "stars": 1,
    "forks": 0,
    "topics": [],
    "fork": false,
@@ -223,244 +255,47 @@
    "description": "This repository contains desktop utility tools built with Python and PyQt6 for media processing and analysis.",
    "url": "https://github.com/SahajIVVIX-1/Video-Analyzer-Scroller",
    "language": "Python",
-   "stars": 0,
+   "stars": 1,
    "forks": 0,
    "topics": [],
    "fork": false,
    "created_at": "2026-04-06T18:29:04Z",
    "pushed_at": "2026-08-09T09:29:25Z"
-  },
-  {
-   "name": "student-performance-platform",
-   "description": "The end-to-end Machine Learning platform for predicting student academic performance and explaining model predictions using SHAP and LIME.",
-   "url": "https://github.com/SahajIVVIX-1/student-performance-platform",
-   "language": "Python",
-   "stars": 0,
-   "forks": 0,
-   "topics": [],
-   "fork": false,
-   "created_at": "2026-07-28T10:09:56Z",
-   "pushed_at": "2026-07-28T10:43:28Z"
-  },
-  {
-   "name": "vMix-Manager",
-   "description": "vMix Manager is a powerful Python utility built with PyQt6 designed to automate the tedious parts of vMix production management. Instead of manually dragging hundreds of files, this tool allows you to manipulate .vmix XML files directly to handle batch imports, deep category restructuring, and project cleaning in seconds.",
-   "url": "https://github.com/SahajIVVIX-1/vMix-Manager",
-   "language": "Python",
-   "stars": 0,
-   "forks": 0,
-   "topics": [],
-   "fork": false,
-   "created_at": "2026-03-29T21:14:02Z",
-   "pushed_at": "2026-04-07T20:51:11Z"
   }
  ],
  "events": [
   {
    "type": "PushEvent",
-   "repo": "sahajivvix-1.github.io",
-   "at": "2026-11-30T18:41:58Z",
-   "head": "026bcc72667d1c7ba3fc3ed0158591e6fab9e8fd",
-   "commits": 1
-  },
-  {
-   "type": "PushEvent",
-   "repo": "sahajivvix-1.github.io",
-   "at": "2026-11-30T16:19:08Z",
-   "head": "e6f1f461a48f9baf8bec86e802d5ef8c23b0ed75",
-   "commits": 3
-  },
-  {
-   "type": "CreateEvent",
    "repo": "SentinelProxy-Suite",
-   "at": "2026-11-30T20:19:48Z"
+   "at": "2026-12-01T14:36:56Z",
+   "head": "16c220f92c30acc267bd60bf95c3c3b927f5f342",
+   "commits": 6
   },
   {
-   "type": "PullRequestEvent",
+   "type": "PushEvent",
+   "repo": "sahajivvix-1.github.io",
+   "at": "2026-11-30T13:49:29Z",
+   "head": "a96eba45f92834b7ba3b56828cd986f7220ba64f",
+   "commits": 1
+  },
+  {
+   "type": "PushEvent",
    "repo": "SentinelProxy-Suite",
-   "at": "2026-11-30T20:19:10Z"
+   "at": "2026-11-30T20:19:09Z",
+   "head": "9a5c5eb314833a4c68780efc82e274185a9dd920",
+   "commits": 27
   },
   {
    "type": "PushEvent",
-   "repo": "sahajivvix-1.github.io",
-   "at": "2026-11-28T04:54:16Z",
-   "head": "ef842341df2efba8b5413eda4717cf5b5854b9c8",
+   "repo": "Smaran-Studio",
+   "at": "2026-12-01T15:44:52Z",
+   "head": "e85f7547fae904c711b1d14d1090e6b7a5377e9a",
    "commits": 1
   },
   {
-   "type": "PushEvent",
-   "repo": "sahajivvix-1.github.io",
-   "at": "2026-11-27T20:27:07Z",
-   "head": "9532ed3c2767413cc4b5e0f4c6a056ae550baecc",
-   "commits": 1
-  },
-  {
-   "type": "PushEvent",
-   "repo": "sahajivvix-1.github.io",
-   "at": "2026-11-27T19:59:49Z",
-   "head": "3c00d9d50a8e95654622b9454c97458e6d8b05ec",
-   "commits": 1
-  },
-  {
-   "type": "PushEvent",
-   "repo": "sahajivvix-1.github.io",
-   "at": "2026-11-27T19:59:44Z",
-   "head": "b23f585f37d04de200645670aa9b3d254c168522",
-   "commits": 1
-  },
-  {
-   "type": "PushEvent",
-   "repo": "sahajivvix-1.github.io",
-   "at": "2026-11-27T15:55:42Z",
-   "head": "898593ff2d38e3589e338fc3a8de217cb7a51ff9",
-   "commits": 1
-  },
-  {
-   "type": "PushEvent",
-   "repo": "sahajivvix-1.github.io",
-   "at": "2026-11-27T02:37:13Z",
-   "head": "9d5e8feb28fd51ef194b999c71e5093aea0862d7",
-   "commits": 1
-  },
-  {
-   "type": "PushEvent",
-   "repo": "blogs",
-   "at": "2026-11-27T01:48:50Z",
-   "head": "eba6d1371f4d4df32438d6af1d069e8f936010d7",
-   "commits": 1
-  },
-  {
-   "type": "PushEvent",
-   "repo": "sahajivvix-1.github.io",
-   "at": "2026-11-27T01:44:33Z",
-   "head": "734ef95880c341f49bd5484f2c074c68c5e094f3",
-   "commits": 1
-  },
-  {
-   "type": "PushEvent",
-   "repo": "sahajivvix-1.github.io",
-   "at": "2026-11-26T23:46:27Z",
-   "head": "7be4b8f6058bea0cb002015196a6d419621490c9",
-   "commits": 1
-  },
-  {
-   "type": "PushEvent",
-   "repo": "blogs",
-   "at": "2026-11-27T04:13:32Z",
-   "head": "acdb6fcedf8e9759548c5d3303c558704eff3cfa",
-   "commits": 3
-  },
-  {
-   "type": "PushEvent",
-   "repo": "blogs",
-   "at": "2026-11-26T22:53:57Z",
-   "head": "a7aba4f0097f0f25e4a88c995d3c6148373c3951",
-   "commits": 1
-  },
-  {
-   "type": "PushEvent",
-   "repo": "sahajivvix-1.github.io",
-   "at": "2026-11-27T02:05:27Z",
-   "head": "fd1cef174ef4a44458dfdbb637114271ef39f0a7",
-   "commits": 1
-  },
-  {
-   "type": "PushEvent",
-   "repo": "sahajivvix-1.github.io",
-   "at": "2026-11-27T01:44:23Z",
-   "head": "4622588c6b7087f697c7942c1af171b53b3deeeb",
-   "commits": 1
-  },
-  {
-   "type": "PushEvent",
-   "repo": "blogs",
-   "at": "2026-11-27T01:41:38Z",
-   "head": "4348595f599726ddba949979e9ebb113ec1b87be",
-   "commits": 1
-  },
-  {
-   "type": "PushEvent",
-   "repo": "sahajivvix-1.github.io",
-   "at": "2026-11-27T02:37:09Z",
-   "head": "23bf40890d815ef1b2f2e9513fe0db1e073e2ab6",
-   "commits": 1
-  },
-  {
-   "type": "PushEvent",
-   "repo": "sahajivvix-1.github.io",
-   "at": "2026-11-26T23:54:54Z",
-   "head": "b7d9cdb4f49dbb64556bfcbf4ce985df24e44172",
-   "commits": 1
-  },
-  {
-   "type": "PushEvent",
-   "repo": "sahajivvix-1.github.io",
-   "at": "2026-11-26T23:46:18Z",
-   "head": "4711110acb190bab9da88a7977449d8076416a66",
-   "commits": 1
-  },
-  {
-   "type": "PushEvent",
-   "repo": "blogs",
-   "at": "2026-11-27T02:00:43Z",
-   "head": "5d1ef99b2ff59c844d6337bbf0702802692cb247",
-   "commits": null
-  },
-  {
-   "type": "PushEvent",
-   "repo": "blogs",
-   "at": "2026-11-26T23:42:10Z",
-   "head": "52aa91a2b37aa0e6513d945267ace7a073021c6f",
-   "commits": 1
-  },
-  {
-   "type": "PushEvent",
-   "repo": "sahajivvix-1.github.io",
-   "at": "2026-11-26T23:15:53Z",
-   "head": "be327b657f2990c7b1b754ae0e5053b496e61b09",
-   "commits": 1
-  },
-  {
-   "type": "PushEvent",
-   "repo": "blogs",
-   "at": "2026-11-26T22:46:50Z",
-   "head": "3476116f3b3c9325b2e8a216eb1ff95b0d7a8b05",
-   "commits": 1
-  },
-  {
-   "type": "PushEvent",
-   "repo": "sahajivvix-1.github.io",
-   "at": "2026-11-27T01:29:04Z",
-   "head": "f7ceae5c17a6db68947b33b1ac3bd883588ee163",
-   "commits": 1
-  },
-  {
-   "type": "PushEvent",
-   "repo": "sahajivvix-1.github.io",
-   "at": "2026-11-27T01:29:10Z",
-   "head": "8f8c1c4936189353e9671d5e1ef868e78fe671c8",
-   "commits": 1
-  },
-  {
-   "type": "PushEvent",
-   "repo": "sahajivvix-1.github.io",
-   "at": "2026-11-26T23:54:59Z",
-   "head": "8a34141d5e2766c7536ffb15dcc852a774d171d1",
-   "commits": 1
-  },
-  {
-   "type": "PushEvent",
-   "repo": "blogs",
-   "at": "2026-11-26T17:11:01Z",
-   "head": "503cfe17e96fe61fecdbd083b840cf0a2c41b2cb",
-   "commits": 1
-  },
-  {
-   "type": "PushEvent",
-   "repo": "sahajivvix-1.github.io",
-   "at": "2026-11-26T20:24:38Z",
-   "head": "f48aa5d86a669ea5e01dcb825ddea9f7749553e1",
-   "commits": 1
+   "type": "ReleaseEvent",
+   "repo": "Smaran-Studio",
+   "at": "2026-12-01T22:21:57Z"
   }
  ],
  "calendar": [
@@ -1594,7 +1429,7 @@
   ],
   [
    "2026-09-08",
-   0
+   13
   ],
   [
    "2026-09-09",
@@ -1930,7 +1765,11 @@
   ],
   [
    "2026-12-01",
-   2
+   6
+  ],
+  [
+   "2026-12-02",
+   12
   ]
  ],
  "work": {
