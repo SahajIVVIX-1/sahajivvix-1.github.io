@@ -2137,3 +2137,23 @@ button:has(> .ico:not(:only-child)) .ico { width: 12px; height: 12px; }
 .tour-offer.is-out { opacity: 0; transform: translate(-50%, 12px); }
 @keyframes tour-in { from { opacity: 0; transform: translate(-50%, 14px); } }
 @media (max-width: 699px) { .tour-offer { bottom: 78px; } }
+
+/* ---------- /resume/latex/: the PDF viewer ---------- */
+.lx-main { width: 100%; min-height: 100svh; }
+.lx { width: 100%; padding-top: 130px; padding-bottom: 72px; }
+.lx-title { font: 400 clamp(2.4rem, 7vw, 5.5rem)/.98 var(--sans); letter-spacing: -.04em; text-wrap: balance; }
+.lx-title em { color: var(--accent); }
+.lx-bar { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; justify-content: space-between; margin-top: 28px; }
+.lx-tabs { display: inline-flex; padding: 4px; gap: 4px; border: 1px solid var(--rule-2); border-radius: 999px; background: var(--paper-2); }
+.lx-tab { display: inline-flex; align-items: center; min-height: 40px; padding: 0 20px; border-radius: 999px; color: var(--ink-2); text-decoration: none; transition: background .2s, color .2s; }
+.lx-tab:hover { color: var(--accent); }
+.lx-tab[aria-current="page"] { background: var(--accent); color: var(--accent-ink); }
+.lx-tab:focus-visible, .lx-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lx-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.lx-share { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; padding: 12px; border: 1px solid var(--rule-2); border-radius: var(--radius); background: var(--paper-2); }
+.lx-share[hidden] { display: none; }
+.lx-link { flex: 1 1 260px; min-width: 0; min-height: 44px; padding: 0 14px; border: 1px solid var(--rule-2); border-radius: 10px; background: var(--paper); color: var(--ink); }
+.lx-status { min-height: 1.4em; margin: 22px 0 10px; color: var(--ink-3); }
+.lx-pages { display: flex; flex-direction: column; align-items: center; gap: 20px; }
+.lx-page { width: min(100%, 920px); background: #fff; border: 1px solid var(--rule); border-radius: 4px; box-shadow: 0 24px 60px -34px rgba(0, 0, 0, .6); overflow: hidden; }
+.lx-page canvas { display: block; width: 100%; height: auto; }

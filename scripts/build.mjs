@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { execSync } from 'node:child_process';
 import { readJSON, readText, write, esc, fmtMonth, fmtRange, slug, path, projectUrl, projectCodeLabel, loadPortfolio } from './lib.mjs';
 import { renderResume, RESUME_PDF } from './resume.mjs';
-import { renderLatexViewer, LATEX_VIEWER } from './latex-pdf.mjs';
+import { latexBody, LATEX_VIEWER } from './latex-pdf.mjs';
 import { marked } from 'marked';
 
 if (process.argv.includes('--embed')) {
@@ -924,6 +924,21 @@ ${shellScripts()}
 `;
 }
 
+function renderLatexPage() {
+  return `${head({ title: 'Resume (LaTeX PDF) · Sahaj Saliya', description: 'Resume of Sahaj Saliya typeset in LaTeX. View it here, download it or share the link.', url: LATEX_VIEWER })}
+<body class="page lx-doc">
+${bootHtml()}
+${header()}
+<main id="main" class="lx-main">
+  ${latexBody()}
+</main>
+${footer()}
+${shellScripts()}
+</body>
+</html>
+`;
+}
+
 // ---------- case studies: /work/<id>/ ----------
 // One page per project and product: the facts from content/ (problem, approach, results, limits, stack, team) and
 // the project's own README (data/readmes/, refreshed hourly), rendered here. README images are left out (they live on
@@ -1063,7 +1078,7 @@ const outputs = {
   'sitemap.xml': sitemap(),
   'robots.txt': `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`,
   'site.webmanifest': JSON.stringify({ name: 'Sahaj Saliya', short_name: 'Sahaj', start_url: '/', display: 'standalone', background_color: '#171715', theme_color: '#171715', icons: [{ src: '/assets/brand/icon-192.png?v=4', sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: '/assets/brand/icon-512.png?v=4', sizes: '512x512', type: 'image/png', purpose: 'any' }, { src: '/assets/brand/icon-maskable-512.png?v=4', sizes: '512x512', type: 'image/png', purpose: 'maskable' }] }, null, 2) + '\n',
-  'resume/latex/index.html': renderLatexViewer(SITE),
+  'resume/latex/index.html': renderLatexPage(),
   'resume/index.html': renderResume({ profile, projects, products, gwr, harvard, site: SITE }),
   'blog/index.html': blogRedirect(),
   'data/fit.json': fitData(),
