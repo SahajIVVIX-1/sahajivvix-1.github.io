@@ -424,6 +424,7 @@ accuracy on <strong>earlier days&#39; facts 0.325 ± 0.055 vs 0.035 ± 0.009</st
 <td>178 s</td>
 </tr>
 </tbody></table></div>
+<p>These Phase 1 numbers come from the original Phase 1 runner (commit <code>bf61d7b</code>, now in <code>scripts/legacy/</code>), which used a first, naive dream generator. The current code does not reproduce them exactly.</p>
 <h3>Phase 2: pilot with four arms, then a second version</h3>
 <p>Five days, seed 0. <em>v1</em> is the first implementation; <em>v2</em> adds adaptive over-generation, the day-balanced past-dream reservoir, pruning of superseded facts and a lower learning rate (1e-4). These changes were made together, so the table does not say which one matters most.</p>
 <div class="cs-table" tabindex="0" role="region" aria-label="Table 7 (scrolls sideways on small screens)"><table>
@@ -802,25 +803,28 @@ accuracy on <strong>earlier days&#39; facts 0.325 ± 0.055 vs 0.035 ± 0.009</st
 <p>Tested on Windows 11 with an NVIDIA GPU; the models and datasets (ARC, HellaSwag, GSM8K, WikiText-2, Alpaca) download from the Hugging Face Hub on first use.</p>
 <pre tabindex="0"><code>py -3.12 -m venv .venv
 .venv\Scripts\activate
-pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cu124   # install torch first
+pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cu124   # install torch first (CUDA 12.4 build)
 pip install -r requirements.txt
-pytest -q                                                                     # 45 tests (2 need the GPU)
+pytest -q                          # 50 tests; the 2 GPU tests are skipped when CUDA is not available
 
-python scripts/phase0_checks.py                      # CUDA, 4-bit load, 20-step QLoRA smoke test
-python scripts/run_phase1.py                         # one day and one night, with all evaluations
+python scripts/phase0_checks.py    # CUDA, 4-bit load and a 20-step QLoRA smoke test on random tokens
 
-# 5-day arms (one process per arm; finished days are skipped on re-run, so interrupted runs resume)
-python scripts/run_pilot.py --days 5 --arms naive
+# The presets behind the reported numbers. Runs are resumable: re-running the same command continues after the last finished day.
+python scripts/run_experiment.py --preset baseline --days 5 --seed 0   # naive: no regulariser, replay or KL
+python scripts/run_experiment.py --preset gate     --days 5 --seed 0   # S1 + KL 0.1, one cell of the 3-seed gate (seeds 0, 1, 2)
+python scripts/run_experiment.py --preset final                        # the 30-day run (S1 + KL 0.2)
+python scripts/run_experiment.py --preset final --dry-run              # print the resolved settings; trains nothing
+
+# Any arm or setting directly (one arm per process keeps memory low; arms: naive reg replay both reg_v2 replay_v2 both_v2)
 python scripts/run_pilot.py --days 5 --arms both_v2 --set out_dir=results/mine lora.lr=0.0002 lora.kl_weight=0.1
-
-# the 30-day run
-python scripts/run_pilot.py --days 30 --arms both_v2 --set out_dir=results/phase4/day30_kl02 lora.lr=0.0002 lora.kl_weight=0.2
 
 # rebuild every figure and table in this README from results/
 python scripts/make_readme_assets.py
 python scripts/build_readme.py
 </code></pre>
-<p>Any config value can be overridden with <code>--set section.key=value</code> (see <code>src/sleepllm/config.py</code>). A 5-day arm takes roughly 1.5–2 hours on an RTX 3050 Laptop; the 30-day run took about 17 hours, of which 13.3 hours were nights. Adapters are written next to the results but are git-ignored.</p>
+<p>Outputs of <code>run_experiment.py</code> go to <code>results/experiments/&lt;preset&gt;_seed&lt;N&gt;_&lt;days&gt;d/</code> (override with <code>--out</code>), with <code>metrics.csv</code>, per-day JSON, the dreams and the QA answers.
+<code>--seed</code> sets both the training seed and the world seed. The Phase 1 runner now lives in <a href="https://github.com/SahajIVVIX-1/Sleep-Consolidating-LLM/blob/HEAD/scripts/legacy/README.md" rel="noopener"><code>scripts/legacy/</code></a> and does not run on the current code; <code>run_pilot.py --days 1 --arms naive</code> is its replacement.</p>
+<p>Any config value can be overridden with <code>--set section.key=value</code> on either entry point (see <code>src/sleepllm/config.py</code>). A 5-day arm takes roughly 1.5–2 hours on an RTX 3050 Laptop; the 30-day run took about 17 hours, of which 13.3 hours were nights. Adapters are written next to the results but are git-ignored.</p>
 <h2>Repository map</h2>
 <pre tabindex="0"><code>flowchart LR
     run[&quot;scripts/run_pilot.py&quot;] --&gt; pilot
@@ -851,11 +855,13 @@ python scripts/build_readme.py
 ├── LOG.md                  lab notebook: what was run, what came out, what broke
 ├── configs/                dev_0p5b.yaml (0.5B), final_1p5b.yaml (1.5B, not run yet)
 ├── src/sleepllm/           the library (see the module map above)
-├── scripts/                run_pilot.py (main entry point), run_phase1.py, phase0_checks.py,
+├── LICENSE                 MIT (code and original text; see data/NOTICE.md for the data)
+├── scripts/                run_pilot.py (main driver), run_experiment.py (presets), phase0_checks.py,
 │                           aggregate_seeds.py, make_readme_assets.py, build_readme.py,
-│                           profile_*.py (memory profiling), *.bat (launchers used for the long runs)
-├── tests/                  45 tests: notebook, world, diversity, regulariser, replay, lean logits, KL
-├── data/                   old-skill probe items, replay pools (small JSONL files)
+│                           profile_*.py (memory profiling), *.bat (launchers used for the long runs),
+│                           legacy/ (the Phase 1 runner, kept for the record, not runnable)
+├── tests/                  50 tests: notebook, world, diversity, regulariser, replay, lean logits, KL, run_experiment
+├── data/                   old-skill probe items, replay pools (small JSONL files), NOTICE.md
 ├── docs/                   README template, figures/, tables/
 └── results/                raw outputs per phase: metrics.csv, per-day JSON, dreams, QA answers, logs
     ├── phase0*.json  phase1/  phase2_stepA/  phase2_pilot/  phase3/  phase4/day30_kl02/
@@ -876,7 +882,7 @@ python scripts/build_readme.py
 <li>Shumailov et al. (2024), <em>AI models collapse when trained on recursively generated data</em>, Nature.</li>
 </ul>
 <h2>License</h2>
-<p>No license has been chosen yet, so by default all rights are reserved. Add a <code>LICENSE</code> file before reusing the code.</p>
+<p>The code and original text are released under the <a href="https://github.com/SahajIVVIX-1/Sleep-Consolidating-LLM/blob/HEAD/LICENSE" rel="noopener">MIT License</a>. The small JSONL files in <code>data/</code> are excerpts of public datasets (ARC, HellaSwag, GSM8K, WikiText-2, alpaca-cleaned) and keep their own licenses; see <a href="https://github.com/SahajIVVIX-1/Sleep-Consolidating-LLM/blob/HEAD/data/NOTICE.md" rel="noopener"><code>data/NOTICE.md</code></a>.</p>
 </div>
     </section>
     <nav class="cs-pager" aria-label="More case studies">
@@ -888,7 +894,7 @@ python scripts/build_readme.py
 <footer class="site-foot" data-foot>
   <p class="foot-copy-line">© 2026 Sahaj Saliya</p>
   <nav class="foot-links" aria-label="Elsewhere"><a class="foot-link" href="https://github.com/SahajIVVIX-1" target="_blank" rel="me noopener" aria-label="GitHub (opens in a new tab)">GitHub</a><a class="foot-link" href="https://www.linkedin.com/in/sahajs59/" target="_blank" rel="me noopener" aria-label="LinkedIn (opens in a new tab)">LinkedIn</a><a class="foot-link" href="https://x.com/SahajS59" target="_blank" rel="me noopener" aria-label="X (opens in a new tab)">X</a><a class="foot-link" href="https://leetcode.com/u/sahajs59/" target="_blank" rel="me noopener" aria-label="LeetCode (opens in a new tab)">LeetCode</a><a class="foot-link" href="mailto:sahajs7959@gmail.com" aria-label="Email Sahaj Saliya">Email</a></nav>
-  <p class="foot-card mono">last forward pass <time datetime="2026-12-02T10:53:14.439Z" title="2026-12-02 10:53 UTC" data-foot-time>2026-12-02 10:53 UTC</time> <span data-foot-ago></span><span class="foot-build" data-build="7484c0145666a6648af42546d29929a8046dd66d"> · build <a class="foot-link" href="https://github.com/SahajIVVIX-1/sahajivvix-1.github.io/commit/7484c0145666a6648af42546d29929a8046dd66d" target="_blank" rel="noopener" aria-label="build 7484c01: source commit on GitHub (opens in a new tab)">7484c01</a><span data-build-state aria-live="polite"></span></span><span data-session hidden> · ip <b></b> <button class="foot-i" type="button" aria-label="About the IP lookup" aria-describedby="ip-tip">i</button><span class="foot-tip" id="ip-tip" role="tooltip">No IP lookup, no cookies, no analytics: this site loads only its own files and makes no third-party requests.</span></span></p>
+  <p class="foot-card mono">last forward pass <time datetime="2026-12-03T15:04:39.690Z" title="2026-12-03 15:04 UTC" data-foot-time>2026-12-03 15:04 UTC</time> <span data-foot-ago></span><span class="foot-build" data-build="cec7b403c3916a0d4ae000706bf41738c0ccf9dd"> · build <a class="foot-link" href="https://github.com/SahajIVVIX-1/sahajivvix-1.github.io/commit/cec7b403c3916a0d4ae000706bf41738c0ccf9dd" target="_blank" rel="noopener" aria-label="build cec7b40: source commit on GitHub (opens in a new tab)">cec7b40</a><span data-build-state aria-live="polite"></span></span><span data-session hidden> · ip <b></b> <button class="foot-i" type="button" aria-label="About the IP lookup" aria-describedby="ip-tip">i</button><span class="foot-tip" id="ip-tip" role="tooltip">No IP lookup, no cookies, no analytics: this site loads only its own files and makes no third-party requests.</span></span></p>
   <span class="foot-btns"><button class="foot-top" type="button" data-plain-toggle aria-pressed="false" title="No loading screen, no animation">plain view</button>
   <button class="foot-top" type="button" data-to-top>↑ top</button></span>
 </footer>
