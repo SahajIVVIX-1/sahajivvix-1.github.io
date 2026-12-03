@@ -1,5 +1,5 @@
 {
- "fetched_at": "2026-12-02T10:53:14.439Z",
+ "fetched_at": "2026-12-03T15:04:39.690Z",
  "user": {
   "login": "SahajIVVIX-1",
   "public_repos": 22,
@@ -12,74 +12,17 @@
   "repos": 16
  },
  "languages": {
+  "Python": 2450583,
+  "Batchfile": 11912,
   "JavaScript": 1864204,
-  "HTML": 972472,
+  "HTML": 1013507,
   "CSS": 323313,
   "PowerShell": 12645,
-  "TypeScript": 366224,
   "Shell": 10042,
-  "Python": 2445004,
-  "Batchfile": 11912,
+  "TypeScript": 366224,
   "Dockerfile": 11762
  },
  "repos": [
-  {
-   "name": "SentinelProxy-Suite",
-   "description": "Built with an architecture prepared for Artificial Intelligence (AI) and Machine Learning (ML) pipelines, it features dynamic ad-blocking, malicious domain filtering (powered by predictive SQLite3 database blocklists), automatic system proxy mapping.",
-   "url": "https://github.com/SahajIVVIX-1/SentinelProxy-Suite",
-   "language": "JavaScript",
-   "stars": 1,
-   "forks": 1,
-   "topics": [],
-   "fork": false,
-   "created_at": "2026-02-20T14:48:24Z",
-   "pushed_at": "2026-12-02T10:45:20Z"
-  },
-  {
-   "name": "blogs",
-   "description": "Sahaj Saliya's notebook: 15-phase study guides, research-paper digests and AI release notes, with sources, maths and runnable code. blog.sahaj.si",
-   "url": "https://github.com/SahajIVVIX-1/blogs",
-   "language": "JavaScript",
-   "stars": 1,
-   "forks": 0,
-   "topics": [],
-   "fork": false,
-   "created_at": "2026-10-29T17:44:16Z",
-   "pushed_at": "2026-12-02T07:19:00Z"
-  },
-  {
-   "name": "sahajivvix-1.github.io",
-   "description": "Portfolio of Sahaj Saliya, an AI engineer. Chatbot, embedding map and attention views that run real models in the browser. Original: info.sahaj.si",
-   "url": "https://github.com/SahajIVVIX-1/sahajivvix-1.github.io",
-   "language": "JavaScript",
-   "stars": 1,
-   "forks": 0,
-   "topics": [
-    "clock",
-    "javascript",
-    "timer"
-   ],
-   "fork": false,
-   "created_at": "2026-04-25T07:43:48Z",
-   "pushed_at": "2026-12-02T07:18:53Z"
-  },
-  {
-   "name": "Smaran-Studio",
-   "description": "Smaran Studio: gentle reminders and everyday PC routines for Windows. Downloads and website.",
-   "url": "https://github.com/SahajIVVIX-1/Smaran-Studio",
-   "language": "JavaScript",
-   "stars": 1,
-   "forks": 0,
-   "topics": [
-    "electron",
-    "productivity",
-    "reminders",
-    "windows"
-   ],
-   "fork": false,
-   "created_at": "2026-11-22T16:43:52Z",
-   "pushed_at": "2026-12-02T07:10:36Z"
-  },
   {
    "name": "Sleep-Consolidating-LLM",
    "description": "A 0.5B language model that learns new facts by day (in a notebook) and consolidates them at night by dreaming varied practice data into a QLoRA adapter. Dream-diversity regulariser, replay and a KL penalty to the base model limit forgetting. Runs on a 4 GB laptop GPU.",
@@ -107,7 +50,64 @@
    ],
    "fork": false,
    "created_at": "2026-11-23T19:14:18Z",
-   "pushed_at": "2026-12-02T06:58:08Z"
+   "pushed_at": "2026-12-02T12:54:17Z"
+  },
+  {
+   "name": "SentinelProxy-Suite",
+   "description": "Built with an architecture prepared for Artificial Intelligence (AI) and Machine Learning (ML) pipelines, it features dynamic ad-blocking, malicious domain filtering (powered by predictive SQLite3 database blocklists), automatic system proxy mapping.",
+   "url": "https://github.com/SahajIVVIX-1/SentinelProxy-Suite",
+   "language": "JavaScript",
+   "stars": 1,
+   "forks": 1,
+   "topics": [],
+   "fork": false,
+   "created_at": "2026-02-20T14:48:24Z",
+   "pushed_at": "2026-12-02T11:22:55Z"
+  },
+  {
+   "name": "sahajivvix-1.github.io",
+   "description": "Portfolio of Sahaj Saliya, an AI engineer. Chatbot, embedding map and attention views that run real models in the browser. Original: info.sahaj.si",
+   "url": "https://github.com/SahajIVVIX-1/sahajivvix-1.github.io",
+   "language": "HTML",
+   "stars": 1,
+   "forks": 0,
+   "topics": [
+    "clock",
+    "javascript",
+    "timer"
+   ],
+   "fork": false,
+   "created_at": "2026-04-25T07:43:48Z",
+   "pushed_at": "2026-12-02T10:54:25Z"
+  },
+  {
+   "name": "blogs",
+   "description": "Sahaj Saliya's notebook: 15-phase study guides, research-paper digests and AI release notes, with sources, maths and runnable code. blog.sahaj.si",
+   "url": "https://github.com/SahajIVVIX-1/blogs",
+   "language": "JavaScript",
+   "stars": 1,
+   "forks": 0,
+   "topics": [],
+   "fork": false,
+   "created_at": "2026-10-29T17:44:16Z",
+   "pushed_at": "2026-12-02T07:19:00Z"
+  },
+  {
+   "name": "Smaran-Studio",
+   "description": "Smaran Studio: gentle reminders and everyday PC routines for Windows. Downloads and website.",
+   "url": "https://github.com/SahajIVVIX-1/Smaran-Studio",
+   "language": "JavaScript",
+   "stars": 1,
+   "forks": 0,
+   "topics": [
+    "electron",
+    "productivity",
+    "reminders",
+    "windows"
+   ],
+   "fork": false,
+   "created_at": "2026-11-22T16:43:52Z",
+   "pushed_at": "2026-12-02T07:10:36Z"
   },
   {
    "name": "open-env-nuclei",
@@ -266,36 +266,108 @@
  "events": [
   {
    "type": "PushEvent",
-   "repo": "SentinelProxy-Suite",
-   "at": "2026-12-01T14:36:56Z",
-   "head": "16c220f92c30acc267bd60bf95c3c3b927f5f342",
-   "commits": 6
+   "repo": "Sleep-Consolidating-LLM",
+   "at": "2026-12-02T06:56:23Z",
+   "head": "422605c26b5e4534dc8ca6e186761ffac82b9204",
+   "commits": 1
   },
   {
    "type": "PushEvent",
    "repo": "sahajivvix-1.github.io",
-   "at": "2026-11-30T13:49:29Z",
-   "head": "a96eba45f92834b7ba3b56828cd986f7220ba64f",
+   "at": "2026-12-02T06:51:48Z",
+   "head": "8a8dd6e162ac1f26243d603946475265b16b45f0",
+   "commits": 1
+  },
+  {
+   "type": "PushEvent",
+   "repo": "blogs",
+   "at": "2026-12-02T07:19:01Z",
+   "head": "9a5f0943e87ef9af7c0c30fc18906775bd366de8",
    "commits": 1
   },
   {
    "type": "PushEvent",
    "repo": "SentinelProxy-Suite",
-   "at": "2026-11-30T20:19:09Z",
-   "head": "9a5c5eb314833a4c68780efc82e274185a9dd920",
-   "commits": 27
+   "at": "2026-12-02T02:39:32Z",
+   "head": "04c8719eedc405d1379f56526de661380ab6eef2",
+   "commits": 3
   },
   {
    "type": "PushEvent",
    "repo": "Smaran-Studio",
-   "at": "2026-12-01T15:44:52Z",
-   "head": "e85f7547fae904c711b1d14d1090e6b7a5377e9a",
+   "at": "2026-12-02T07:10:36Z",
+   "head": "e9989dbd842e396dc47469b8c7e540960daebb3d",
    "commits": 1
   },
   {
-   "type": "ReleaseEvent",
+   "type": "PushEvent",
+   "repo": "SentinelProxy-Suite",
+   "at": "2026-12-02T11:22:56Z",
+   "head": "2bd27cf9405621f27c96d031b9841c00e0957e27",
+   "commits": 1
+  },
+  {
+   "type": "PushEvent",
    "repo": "Smaran-Studio",
-   "at": "2026-12-01T22:21:57Z"
+   "at": "2026-12-01T20:48:16Z",
+   "head": "a631337f482887815188cf44022e89d9d79de9aa",
+   "commits": 1
+  },
+  {
+   "type": "PushEvent",
+   "repo": "SentinelProxy-Suite",
+   "at": "2026-12-02T02:39:59Z",
+   "head": "9bb591f29fcc29a43e73ddd942b615ad6c6639b6",
+   "commits": 3
+  },
+  {
+   "type": "PushEvent",
+   "repo": "open-env-nuclei",
+   "at": "2026-12-01T21:39:37Z",
+   "head": "7d68601317f71984a36fa3203efd978e875ad4c2",
+   "commits": 11
+  },
+  {
+   "type": "PushEvent",
+   "repo": "sahajivvix-1.github.io",
+   "at": "2026-12-02T06:26:13Z",
+   "head": "ad8657ca79dac6fe0ca4316b18577f90a7c2f14d",
+   "commits": 1
+  },
+  {
+   "type": "PushEvent",
+   "repo": "Sleep-Consolidating-LLM",
+   "at": "2026-12-02T06:58:09Z",
+   "head": "73e18d000def99a57baf44ee616e676ae099741e",
+   "commits": 1
+  },
+  {
+   "type": "PushEvent",
+   "repo": "sahajivvix-1.github.io",
+   "at": "2026-12-02T06:32:42Z",
+   "head": "cee92a0b4b81288baf2e06b12272ff60cb2781c2",
+   "commits": 1
+  },
+  {
+   "type": "PushEvent",
+   "repo": "Smaran-Studio",
+   "at": "2026-12-01T16:29:14Z",
+   "head": "3aa847381a9de9743a62b14708edec9e43d2ce10",
+   "commits": 1
+  },
+  {
+   "type": "PushEvent",
+   "repo": "Smaran-Studio",
+   "at": "2026-12-01T22:22:01Z",
+   "head": "48bd5341cef811073c7fc9e597560f660b2a6d70",
+   "commits": 1
+  },
+  {
+   "type": "PushEvent",
+   "repo": "SentinelProxy-Suite",
+   "at": "2026-12-01T20:14:24Z",
+   "head": "7d6c5e234ef8bea45ee44d6d85c7b31b382be1c4",
+   "commits": 7
   }
  ],
  "calendar": [
@@ -1769,13 +1841,17 @@
   ],
   [
    "2026-12-02",
-   12
+   22
+  ],
+  [
+   "2026-12-03",
+   0
   ]
  ],
  "work": {
   "issuesOpen": 0,
   "issuesClosed": 1,
-  "prsOpen": 5,
+  "prsOpen": 6,
   "prsMerged": 7
  }
 }
