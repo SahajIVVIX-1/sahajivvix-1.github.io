@@ -1,5 +1,5 @@
 {
- "fetched_at": "2026-12-03T15:04:39.690Z",
+ "fetched_at": "2026-12-04T13:27:04.692Z",
  "user": {
   "login": "SahajIVVIX-1",
   "public_repos": 22,
@@ -13,16 +13,44 @@
  },
  "languages": {
   "Python": 2450583,
-  "Batchfile": 11912,
+  "HTML": 1015422,
   "JavaScript": 1864204,
-  "HTML": 1013507,
   "CSS": 323313,
-  "PowerShell": 12645,
   "Shell": 10042,
+  "Batchfile": 11912,
+  "PowerShell": 12645,
   "TypeScript": 366224,
   "Dockerfile": 11762
  },
  "repos": [
+  {
+   "name": "SahajIVVIX-1",
+   "description": "AI Engineer | Deep Learning • RL • Computer Vision Turning data into intelligent systems.",
+   "url": "https://github.com/SahajIVVIX-1/SahajIVVIX-1",
+   "language": "Python",
+   "stars": 1,
+   "forks": 0,
+   "topics": [],
+   "fork": false,
+   "created_at": "2024-01-24T19:11:08Z",
+   "pushed_at": "2026-12-04T13:13:54Z"
+  },
+  {
+   "name": "sahajivvix-1.github.io",
+   "description": "Portfolio of Sahaj Saliya, an AI engineer. Chatbot, embedding map and attention views that run real models in the browser. Original: info.sahaj.si",
+   "url": "https://github.com/SahajIVVIX-1/sahajivvix-1.github.io",
+   "language": "HTML",
+   "stars": 1,
+   "forks": 0,
+   "topics": [
+    "clock",
+    "javascript",
+    "timer"
+   ],
+   "fork": false,
+   "created_at": "2026-04-25T07:43:48Z",
+   "pushed_at": "2026-12-03T15:05:57Z"
+  },
   {
    "name": "Sleep-Consolidating-LLM",
    "description": "A 0.5B language model that learns new facts by day (in a notebook) and consolidates them at night by dreaming varied practice data into a QLoRA adapter. Dream-diversity regulariser, replay and a KL penalty to the base model limit forgetting. Runs on a 4 GB laptop GPU.",
@@ -65,22 +93,6 @@
    "pushed_at": "2026-12-02T11:22:55Z"
   },
   {
-   "name": "sahajivvix-1.github.io",
-   "description": "Portfolio of Sahaj Saliya, an AI engineer. Chatbot, embedding map and attention views that run real models in the browser. Original: info.sahaj.si",
-   "url": "https://github.com/SahajIVVIX-1/sahajivvix-1.github.io",
-   "language": "HTML",
-   "stars": 1,
-   "forks": 0,
-   "topics": [
-    "clock",
-    "javascript",
-    "timer"
-   ],
-   "fork": false,
-   "created_at": "2026-04-25T07:43:48Z",
-   "pushed_at": "2026-12-02T10:54:25Z"
-  },
-  {
    "name": "blogs",
    "description": "Sahaj Saliya's notebook: 15-phase study guides, research-paper digests and AI release notes, with sources, maths and runnable code. blog.sahaj.si",
    "url": "https://github.com/SahajIVVIX-1/blogs",
@@ -120,18 +132,6 @@
    "fork": true,
    "created_at": "2026-04-23T17:11:40Z",
    "pushed_at": "2026-12-01T21:39:35Z"
-  },
-  {
-   "name": "SahajIVVIX-1",
-   "description": "AI Engineer | Deep Learning • RL • Computer Vision Turning data into intelligent systems.",
-   "url": "https://github.com/SahajIVVIX-1/SahajIVVIX-1",
-   "language": "Python",
-   "stars": 1,
-   "forks": 0,
-   "topics": [],
-   "fork": false,
-   "created_at": "2024-01-24T19:11:08Z",
-   "pushed_at": "2026-12-01T01:17:38Z"
   },
   {
    "name": "Reverse-Engineer",
@@ -264,6 +264,20 @@
   }
  ],
  "events": [
+  {
+   "type": "PushEvent",
+   "repo": "SentinelProxy-Suite",
+   "at": "2026-12-02T10:45:21Z",
+   "head": "7841419769115587932a3dc6b61934f8d8f81db4",
+   "commits": 1
+  },
+  {
+   "type": "PushEvent",
+   "repo": "Sleep-Consolidating-LLM",
+   "at": "2026-12-02T12:39:54Z",
+   "head": "8c8249b44215fe09f031e965ea775499dc3ef30f",
+   "commits": 10
+  },
   {
    "type": "PushEvent",
    "repo": "Sleep-Consolidating-LLM",
@@ -1845,6 +1859,10 @@
   ],
   [
    "2026-12-03",
+   0
+  ],
+  [
+   "2026-12-04",
    0
   ]
  ],
