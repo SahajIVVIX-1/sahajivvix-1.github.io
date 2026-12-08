@@ -1,5 +1,5 @@
 {
- "fetched_at": "2026-12-07T08:10:05.188Z",
+ "fetched_at": "2026-12-08T01:59:37.491Z",
  "user": {
   "login": "SahajIVVIX-1",
   "public_repos": 22,
@@ -13,8 +13,8 @@
  },
  "languages": {
   "Python": 2450583,
-  "HTML": 1015470,
   "JavaScript": 1864204,
+  "HTML": 1017053,
   "CSS": 323313,
   "Shell": 10042,
   "Batchfile": 11912,
@@ -33,7 +33,24 @@
    "topics": [],
    "fork": false,
    "created_at": "2024-01-24T19:11:08Z",
-   "pushed_at": "2026-12-07T06:40:35Z"
+   "pushed_at": "2026-12-08T01:27:16Z"
+  },
+  {
+   "name": "Smaran-Studio",
+   "description": "Smaran Studio: gentle reminders and everyday PC routines for Windows. Downloads and website.",
+   "url": "https://github.com/SahajIVVIX-1/Smaran-Studio",
+   "language": "JavaScript",
+   "stars": 1,
+   "forks": 0,
+   "topics": [
+    "electron",
+    "productivity",
+    "reminders",
+    "windows"
+   ],
+   "fork": false,
+   "created_at": "2026-11-22T16:43:52Z",
+   "pushed_at": "2026-12-07T18:24:58Z"
   },
   {
    "name": "sahajivvix-1.github.io",
@@ -49,7 +66,7 @@
    ],
    "fork": false,
    "created_at": "2026-04-25T07:43:48Z",
-   "pushed_at": "2026-12-06T20:32:16Z"
+   "pushed_at": "2026-12-07T08:10:52Z"
   },
   {
    "name": "Sleep-Consolidating-LLM",
@@ -103,23 +120,6 @@
    "fork": false,
    "created_at": "2026-10-29T17:44:16Z",
    "pushed_at": "2026-12-02T07:19:00Z"
-  },
-  {
-   "name": "Smaran-Studio",
-   "description": "Smaran Studio: gentle reminders and everyday PC routines for Windows. Downloads and website.",
-   "url": "https://github.com/SahajIVVIX-1/Smaran-Studio",
-   "language": "JavaScript",
-   "stars": 1,
-   "forks": 0,
-   "topics": [
-    "electron",
-    "productivity",
-    "reminders",
-    "windows"
-   ],
-   "fork": false,
-   "created_at": "2026-11-22T16:43:52Z",
-   "pushed_at": "2026-12-02T07:10:36Z"
   },
   {
    "name": "open-env-nuclei",
@@ -264,6 +264,11 @@
   }
  ],
  "events": [
+  {
+   "type": "ReleaseEvent",
+   "repo": "Smaran-Studio",
+   "at": "2026-12-07T18:24:13Z"
+  },
   {
    "type": "PushEvent",
    "repo": "SentinelProxy-Suite",
@@ -1847,6 +1852,10 @@
   ],
   [
    "2026-12-07",
+   1
+  ],
+  [
+   "2026-12-08",
    0
   ]
  ],
