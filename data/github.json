@@ -1,5 +1,5 @@
 {
- "fetched_at": "2026-12-16T21:04:08.282Z",
+ "fetched_at": "2026-12-17T05:51:54.907Z",
  "user": {
   "login": "SahajIVVIX-1",
   "public_repos": 23,
@@ -13,11 +13,11 @@
  },
  "languages": {
   "Python": 2608836,
+  "HTML": 1036131,
   "JavaScript": 1881063,
   "CSS": 339591,
   "Shell": 10042,
   "PowerShell": 12645,
-  "HTML": 1036078,
   "Dockerfile": 12877,
   "TypeScript": 366224,
   "Batchfile": 15978,
@@ -34,27 +34,7 @@
    "topics": [],
    "fork": false,
    "created_at": "2024-01-24T19:11:08Z",
-   "pushed_at": "2026-12-16T20:51:06Z"
-  },
-  {
-   "name": "BDA-Analytics",
-   "description": "It loads 2,944,814 real tweets into MongoDB, cleans them, adds sentiment, topics and keywords with lightweight NLP, pre-aggregates them with MongoDB aggregation pipelines, serves the results through a FastAPI REST API, and shows them in a React dashboard.",
-   "url": "https://github.com/SahajIVVIX-1/BDA-Analytics",
-   "language": "JavaScript",
-   "stars": 1,
-   "forks": 1,
-   "topics": [
-    "fastapi",
-    "mongodb",
-    "oxlint",
-    "pydantic",
-    "pymongo",
-    "react",
-    "ruff"
-   ],
-   "fork": false,
-   "created_at": "2026-10-08T09:56:06Z",
-   "pushed_at": "2026-12-16T20:06:33Z"
+   "pushed_at": "2026-12-17T04:54:40Z"
   },
   {
    "name": "sahajivvix-1.github.io",
@@ -70,7 +50,27 @@
    ],
    "fork": false,
    "created_at": "2026-04-25T07:43:48Z",
-   "pushed_at": "2026-12-16T05:57:44Z"
+   "pushed_at": "2026-12-16T21:05:11Z"
+  },
+  {
+   "name": "BDA-Analytics",
+   "description": "It loads 2,944,814 real tweets into MongoDB, cleans them, adds sentiment, topics and keywords with lightweight NLP, pre-aggregates them with MongoDB aggregation pipelines, serves the results through a FastAPI REST API, and shows them in a React dashboard.",
+   "url": "https://github.com/SahajIVVIX-1/BDA-Analytics",
+   "language": "JavaScript",
+   "stars": 1,
+   "forks": 0,
+   "topics": [
+    "fastapi",
+    "mongodb",
+    "oxlint",
+    "pydantic",
+    "pymongo",
+    "react",
+    "ruff"
+   ],
+   "fork": false,
+   "created_at": "2026-10-08T09:56:06Z",
+   "pushed_at": "2026-12-16T20:06:33Z"
   },
   {
    "name": "Crohn-Disease-Early-Prediction",
@@ -1850,6 +1850,10 @@
   ],
   [
    "2026-12-16",
+   0
+  ],
+  [
+   "2026-12-17",
    0
   ]
  ],
