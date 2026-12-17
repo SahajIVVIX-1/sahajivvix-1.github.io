@@ -1,5 +1,5 @@
 {
- "fetched_at": "2026-12-17T05:51:54.907Z",
+ "fetched_at": "2026-12-17T17:55:37.418Z",
  "user": {
   "login": "SahajIVVIX-1",
   "public_repos": 23,
@@ -13,14 +13,14 @@
  },
  "languages": {
   "Python": 2608836,
-  "HTML": 1036131,
   "JavaScript": 1881063,
+  "TypeScript": 366224,
   "CSS": 339591,
+  "Batchfile": 15978,
+  "HTML": 1036107,
   "Shell": 10042,
   "PowerShell": 12645,
   "Dockerfile": 12877,
-  "TypeScript": 366224,
-  "Batchfile": 15978,
   "Makefile": 875
  },
  "repos": [
@@ -34,7 +34,48 @@
    "topics": [],
    "fork": false,
    "created_at": "2024-01-24T19:11:08Z",
-   "pushed_at": "2026-12-17T04:54:40Z"
+   "pushed_at": "2026-12-17T17:44:08Z"
+  },
+  {
+   "name": "blogs",
+   "description": "Sahaj Saliya's notebook: 15-phase study guides, research-paper digests and AI release notes, with sources, maths and runnable code. blog.sahaj.si",
+   "url": "https://github.com/SahajIVVIX-1/blogs",
+   "language": "JavaScript",
+   "stars": 1,
+   "forks": 0,
+   "topics": [],
+   "fork": false,
+   "created_at": "2026-10-29T17:44:16Z",
+   "pushed_at": "2026-12-17T17:31:27Z"
+  },
+  {
+   "name": "Sleep-Consolidating-LLM",
+   "description": "A 0.5B language model that learns new facts by day (in a notebook) and consolidates them at night by dreaming varied practice data into a QLoRA adapter. Dream-diversity regulariser, replay and a KL penalty to the base model limit forgetting. Runs on a 4 GB laptop GPU.",
+   "url": "https://github.com/SahajIVVIX-1/Sleep-Consolidating-LLM",
+   "language": "Python",
+   "stars": 1,
+   "forks": 0,
+   "topics": [
+    "bitsandbytes",
+    "catastrophic-forgetting",
+    "continual-learning",
+    "experience-replay",
+    "llm",
+    "lora",
+    "memory-consolidation",
+    "model-collapse",
+    "peft",
+    "pytorch",
+    "qlora",
+    "qwen",
+    "self-improvement",
+    "small-language-models",
+    "synthetic-data",
+    "transformers"
+   ],
+   "fork": false,
+   "created_at": "2026-11-23T19:14:18Z",
+   "pushed_at": "2026-12-17T17:22:51Z"
   },
   {
    "name": "sahajivvix-1.github.io",
@@ -50,7 +91,7 @@
    ],
    "fork": false,
    "created_at": "2026-04-25T07:43:48Z",
-   "pushed_at": "2026-12-16T21:05:11Z"
+   "pushed_at": "2026-12-17T05:53:09Z"
   },
   {
    "name": "BDA-Analytics",
@@ -121,35 +162,6 @@
    "pushed_at": "2026-12-08T15:35:04Z"
   },
   {
-   "name": "Sleep-Consolidating-LLM",
-   "description": "A 0.5B language model that learns new facts by day (in a notebook) and consolidates them at night by dreaming varied practice data into a QLoRA adapter. Dream-diversity regulariser, replay and a KL penalty to the base model limit forgetting. Runs on a 4 GB laptop GPU.",
-   "url": "https://github.com/SahajIVVIX-1/Sleep-Consolidating-LLM",
-   "language": "Python",
-   "stars": 1,
-   "forks": 0,
-   "topics": [
-    "bitsandbytes",
-    "catastrophic-forgetting",
-    "continual-learning",
-    "experience-replay",
-    "llm",
-    "lora",
-    "memory-consolidation",
-    "model-collapse",
-    "peft",
-    "pytorch",
-    "qlora",
-    "qwen",
-    "self-improvement",
-    "small-language-models",
-    "synthetic-data",
-    "transformers"
-   ],
-   "fork": false,
-   "created_at": "2026-11-23T19:14:18Z",
-   "pushed_at": "2026-12-02T12:54:17Z"
-  },
-  {
    "name": "SentinelProxy-Suite",
    "description": "Built with an architecture prepared for Artificial Intelligence (AI) and Machine Learning (ML) pipelines, it features dynamic ad-blocking, malicious domain filtering (powered by predictive SQLite3 database blocklists), automatic system proxy mapping.",
    "url": "https://github.com/SahajIVVIX-1/SentinelProxy-Suite",
@@ -160,18 +172,6 @@
    "fork": false,
    "created_at": "2026-02-20T14:48:24Z",
    "pushed_at": "2026-12-02T11:22:55Z"
-  },
-  {
-   "name": "blogs",
-   "description": "Sahaj Saliya's notebook: 15-phase study guides, research-paper digests and AI release notes, with sources, maths and runnable code. blog.sahaj.si",
-   "url": "https://github.com/SahajIVVIX-1/blogs",
-   "language": "JavaScript",
-   "stars": 1,
-   "forks": 0,
-   "topics": [],
-   "fork": false,
-   "created_at": "2026-10-29T17:44:16Z",
-   "pushed_at": "2026-12-02T07:19:00Z"
   },
   {
    "name": "open-env-nuclei",
@@ -1854,7 +1854,7 @@
   ],
   [
    "2026-12-17",
-   0
+   3
   ]
  ],
  "work": {

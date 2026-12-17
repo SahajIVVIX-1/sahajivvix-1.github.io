@@ -5,13 +5,13 @@ release summaries. **Live at [blog.sahaj.si](https://blog.sahaj.si).** Portfolio
 
 ## What is in it
 
-About 4,400 posts, all kept in this repo as Markdown with front matter:
+About 4,500 posts, all kept in this repo as Markdown with front matter:
 
 | Section | Posts | What it is |
 | --- | --- | --- |
-| **Study guides** | ~1,300 | A topic-by-topic curriculum across **15 engineering phases** (Python for AI and systems onward), 2023-08 to 2026-10. Each post has its own Mermaid diagram. Code is run before it is published. |
-| **Paper digests** | ~1,500 | Breakdowns of papers from arXiv and Hugging Face Daily Papers: architecture, maths (LaTeX), benchmarks, primary sources. Monthly digests live in `data/digests/`. |
-| **AI updates** | ~120 | Factual summaries of model releases, technical reports and library milestones, from official feeds, model cards and GitHub releases. |
+| **Study guides** | ~1,335 | A topic-by-topic curriculum across **16 engineering phases** (Python for AI and systems onward), 2023-08 to 2026-12. Each post has its own Mermaid diagram. Code is run before it is published. |
+| **Paper digests** | ~1,550 | Breakdowns of papers from arXiv and Hugging Face Daily Papers: architecture, maths (LaTeX), benchmarks, primary sources. Monthly digests live in `data/digests/`. |
+| **AI updates** | ~130 | Factual summaries of model releases, technical reports and library milestones, from official feeds, model cards and GitHub releases. |
 | **Projects** | ~13 | Write-ups of Sahaj's own projects. |
 
 The site also has a learning path, a calendar archive, tag pages, full-text search (Pagefind plus a command palette),
@@ -37,7 +37,7 @@ src/content/posts/<year>/   the posts (Markdown with front matter)
 src/app/                    routes: papers, ai, study, learning-path, projects, archive, tags, search, about
 src/components/             UI: navbar, search palette, post lists, heatmap, Mermaid renderer, progress bar
 src/lib/                    post loading, Markdown pipeline, constants
-src/data/learning-path.json the 15 phases and their topics
+src/data/learning-path.json the 16 phases and their topics
 scripts/                    fetch, new, daily, curriculum and diagram builders, RSS, index, deploy
 data/                       raw fetched sources by date, ai-picks.json, monthly paper digests
 public/                     fonts, images, brand, CNAME, generated rss.xml and search/blog indexes
