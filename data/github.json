@@ -1,5 +1,5 @@
 {
- "fetched_at": "2026-12-31T06:21:30.389Z",
+ "fetched_at": "2026-12-31T19:50:35.782Z",
  "user": {
   "login": "SahajIVVIX-1",
   "public_repos": 23,
@@ -13,11 +13,11 @@
  },
  "languages": {
   "Python": 2608836,
+  "HTML": 1036288,
   "JavaScript": 1887273,
-  "TypeScript": 367556,
   "CSS": 339795,
-  "HTML": 1036276,
   "Shell": 10042,
+  "TypeScript": 367556,
   "Batchfile": 16413,
   "PowerShell": 12645,
   "Dockerfile": 12877,
@@ -34,19 +34,7 @@
    "topics": [],
    "fork": false,
    "created_at": "2024-01-24T19:11:08Z",
-   "pushed_at": "2026-12-31T05:20:11Z"
-  },
-  {
-   "name": "blogs",
-   "description": "Sahaj Saliya's notebook: 15-phase study guides, research-paper digests and AI release notes, with sources, maths and runnable code. blog.sahaj.si",
-   "url": "https://github.com/SahajIVVIX-1/blogs",
-   "language": "JavaScript",
-   "stars": 1,
-   "forks": 0,
-   "topics": [],
-   "fork": false,
-   "created_at": "2026-10-29T17:44:16Z",
-   "pushed_at": "2026-12-30T20:56:37Z"
+   "pushed_at": "2026-12-31T19:36:56Z"
   },
   {
    "name": "sahajivvix-1.github.io",
@@ -62,7 +50,19 @@
    ],
    "fork": false,
    "created_at": "2026-04-25T07:43:48Z",
-   "pushed_at": "2026-12-30T19:32:27Z"
+   "pushed_at": "2026-12-31T06:22:25Z"
+  },
+  {
+   "name": "blogs",
+   "description": "Sahaj Saliya's notebook: 15-phase study guides, research-paper digests and AI release notes, with sources, maths and runnable code. blog.sahaj.si",
+   "url": "https://github.com/SahajIVVIX-1/blogs",
+   "language": "JavaScript",
+   "stars": 1,
+   "forks": 0,
+   "topics": [],
+   "fork": false,
+   "created_at": "2026-10-29T17:44:16Z",
+   "pushed_at": "2026-12-30T20:56:37Z"
   },
   {
    "name": "Sleep-Consolidating-LLM",
